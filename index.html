@@ -193,7 +193,7 @@ html,body{
 const images={
  tank:"./akvaryum.png",
  fish:"./Gemini_Generated_Image%20(6).png",
- clownfish:"./soytari_5_kare.png"
+ clownfish:"./yenisoytari.png"
 };
 
 const TOTAL_FRAMES=4;
@@ -367,25 +367,21 @@ createFishController(fish2,fish2Sprite,68,58,5);
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
 clownfishImage.onload=()=>{
- /* Kullanıcının belirlediği 5 eşit kare kesimi.
-    Her kare kaynak görselden tam 200x200 piksel alınır.
-    Böylece animasyon boyunca hücre ölçüsü ve ölçek değişmez. */
- const frameCuts=[
-  {x:19,y:50,w:200,h:200},
-  {x:241,y:50,w:200,h:200},
-  {x:453,y:50,w:200,h:200},
-  {x:656,y:50,w:200,h:200},
-  {x:872,y:50,w:200,h:200}
- ];
+ /* Yeni 5 karelik görsel: 1493x640.
+    Beş eşit yatay hücreden, balığın çevresindeki aynı kare alan alınır.
+    Her kare 200x200'e aynı ölçekte yerleştirilir. */
+ const frameWidth=clownfishImage.naturalWidth/5;
+ const cropY=170;
+ const cropSize=frameWidth;
  const sheet=document.createElement("canvas");
  sheet.width=1000;
  sheet.height=200;
  const ctx=sheet.getContext("2d");
  ctx.clearRect(0,0,sheet.width,sheet.height);
  ctx.imageSmoothingEnabled=false;
- frameCuts.forEach((r,i)=>{
-  ctx.drawImage(clownfishImage,r.x,r.y,r.w,r.h,i*200,0,200,200);
- });
+ for(let i=0;i<5;i++){
+  ctx.drawImage(clownfishImage,i*frameWidth,cropY,frameWidth,cropSize,i*200,0,200,200);
+ }
  fish2.style.aspectRatio="1 / 1";
  fish2Sprite.style.backgroundImage='url("'+sheet.toDataURL("image/png")+'")';
  fish2Sprite.style.backgroundSize="500% 100%";
