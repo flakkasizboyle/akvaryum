@@ -546,7 +546,7 @@ doryImage.onload=()=>{
  t.globalCompositeOperation='destination-in'; path(t); t.fillStyle='#000'; t.fill();
  b.drawImage(doryImage,sx,sy,size,size,0,0,size,size);
  b.globalCompositeOperation='destination-out'; path(b); b.fillStyle='#000'; b.fill();
- fish4Sprite.innerHTML=''; fish4Sprite.style.backgroundImage='none'; fish4Sprite.style.overflow='visible';
+ fish4.style.left='74.4%'; fish4.style.top='45.4%'; fish4Sprite.innerHTML=''; fish4Sprite.style.backgroundImage='none'; fish4Sprite.style.overflow='visible';
  const tail=document.createElement('canvas'); tail.width=tail.height=size;
  tail.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform-origin:32.2% 48.7%;';
  tail.getContext('2d').drawImage(tailLayer,0,0);
