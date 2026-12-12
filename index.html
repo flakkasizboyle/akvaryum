@@ -55,8 +55,8 @@ html,body{
  pointer-events:none;
 }
 
-/* Soytarı sprite sheet: 1086 × 437 px, 5 eşit kare (her kare 217.2 × 437). */
-#fish2{aspect-ratio:217.2 / 437;}
+/* Soytarı balığı: koordinatlarla kesilen 5 kare, ortak 224×265 tuval. */
+#fish2{aspect-ratio:224 / 265;}
 
 #fishSprite,#fish2Sprite{
  width:100%;
@@ -297,8 +297,8 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
    frame=(frame+1)%frameCount;
    const pos=frame*100/(frameCount-1);
    if(spriteElement===fish2Sprite){
-    /* Soytarı balığında kareleri tam piksel genişliğinde seç. */
-    spriteElement.style.backgroundPosition=(-frame*spriteElement.clientWidth)+"px 0px";
+    /* Eşit genişlikte hazırlanmış 5 kare arasında titreşimsiz geçiş. */
+    spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
    }else{
     spriteElement.style.backgroundPosition=pos+"% 50%";
     spriteElement.style.setProperty("--frame-pos",pos+"%");
@@ -337,9 +337,34 @@ createFishController(fish2,fish2Sprite,68,58,5);
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
 clownfishImage.onload=()=>{
- fish2Sprite.style.backgroundImage=`url("${images.clownfish}")`;
+ /* Kaynak görselden, kullanıcının verdiği gerçek koordinatlarla beş kareyi kes.
+    Her kareyi aynı 224×265 tuvale dikeyde 265 px yüksekliğe ölçekleyip ortala.
+    Böylece kare genişliği/yüksekliği değişse bile animasyon boyutu sabit kalır. */
+ const frameRects=[
+  {x:4,y:3,w:224,h:257},
+  {x:230,y:4,w:208,h:260},
+  {x:447,y:7,w:201,h:265},
+  {x:646,y:12,w:214,h:256},
+  {x:865,y:20,w:215,h:245}
+ ];
+ const fw=224,fh=265;
+ const sheet=document.createElement("canvas");
+ sheet.width=fw*5;sheet.height=fh;
+ const ctx=sheet.getContext("2d");
+ ctx.clearRect(0,0,sheet.width,sheet.height);
+ for(let i=0;i<frameRects.length;i++){
+  const r=frameRects[i];
+  const scale=fh/r.h;
+  const dw=r.w*scale,dx=i*fw+(fw-dw)/2;
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(clownfishImage,r.x,r.y,r.w,r.h,dx,0,dw,fh);
+ }
+ fish2Sprite.style.backgroundImage=`url("${sheet.toDataURL("image/png")}")`;
  fish2Sprite.style.backgroundSize="500% 100%";
  fish2Sprite.style.backgroundRepeat="no-repeat";
+ fish2Sprite.style.backgroundPosition="0% 0%";
+ message.textContent="Soytarı balığı animasyonu hazır!";
 };
 clownfishImage.onerror=()=>{message.textContent="Soytarı balığı görseli yüklenemedi.";};
 clownfishImage.src=images.clownfish;
