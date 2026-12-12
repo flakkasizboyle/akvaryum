@@ -192,15 +192,26 @@ spriteSheet.onerror=()=>{
 
 spriteSheet.src=images.fish;
 
-/* BALIK HAREKETİ */
+/* BALIK HAREKETİ: YAVAŞ VE RASTGELE HER YÖNE DOLAŞMA */
 
 let x=20;
 let y=45;
-let direction=1;
+
+let vx=0;
+let vy=0;
+let targetX=65;
+let targetY=30;
+let nextTargetTime=0;
+let lastMoveTime=0;
+
+function chooseNewTarget(time){
+ targetX=8+Math.random()*84;
+ targetY=10+Math.random()*72;
+ nextTargetTime=time+3500+Math.random()*3500;
+}
 
 let frame=0;
 let lastFrame=0;
-let lastMove=0;
 
 function animate(time){
 
@@ -215,29 +226,47 @@ function animate(time){
   lastFrame=time;
  }
 
- if(time-lastMove>30){
-
-  x+=direction*.12;
-  y=34+Math.sin(time/1100)*2.5;
-
-  if(x>=78){
-   x=78;
-   direction=-1;
-  }
-
-  if(x<=3){
-   x=3;
-   direction=1;
-  }
-
-  fish.style.left=x+"%";
-  fish.style.top=y+"%";
-
-  fishSprite.style.transform=
-   direction===1?"scaleX(1)":"scaleX(-1)";
-
-  lastMove=time;
+ if(!lastMoveTime){
+  lastMoveTime=time;
+  chooseNewTarget(time);
  }
+
+ const delta=Math.min((time-lastMoveTime)/1000,0.05);
+ lastMoveTime=time;
+
+ if(time>=nextTargetTime ||
+    Math.hypot(targetX-x,targetY-y)<5){
+  chooseNewTarget(time);
+ }
+
+ /* Hedefe doğru yumuşakça yönel; ani dönüş yapma. */
+ const dx=targetX-x;
+ const dy=targetY-y;
+ const distance=Math.hypot(dx,dy)||1;
+ const speed=2.0;
+
+ const desiredVX=(dx/distance)*speed;
+ const desiredVY=(dy/distance)*speed;
+
+ const steering= Math.min(1,delta*0.65);
+ vx+=(desiredVX-vx)*steering;
+ vy+=(desiredVY-vy)*steering;
+
+ x+=vx*delta;
+ y+=vy*delta;
+
+ /* Akvaryum sınırlarına yaklaşınca içeride kalacak şekilde yön değiştir. */
+ if(x<3){x=3;vx=Math.abs(vx);}
+ if(x>92){x=92;vx=-Math.abs(vx);}
+ if(y<7){y=7;vy=Math.abs(vy);}
+ if(y>84){y=84;vy=-Math.abs(vy);}
+
+ fish.style.left=x+"%";
+ fish.style.top=y+"%";
+
+ /* Balık dik durur; yalnızca sağa/sola bakışı değişir.
+    Gövdesi hiçbir zaman 180 derece döndürülmez. */
+ fishSprite.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
 
  requestAnimationFrame(animate);
 }
