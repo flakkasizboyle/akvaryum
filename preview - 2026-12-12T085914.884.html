@@ -47,9 +47,10 @@ html,body{
 #fish{
  position:absolute;
  width:20%;
- height:20%;
+ aspect-ratio:373 / 640;
+ height:auto;
  left:20%;
- top:45%;
+ top:34%;
  z-index:3;
  pointer-events:none;
 }
@@ -62,7 +63,7 @@ html,body{
  background-size:400% 100%;
  image-rendering:pixelated;
  opacity:1;
- filter:none;
+ filter:url(#fishBackgroundRemoval);
 }
 
 #waterTint{
@@ -124,6 +125,17 @@ html,body{
 
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <filter id="fishBackgroundRemoval" color-interpolation-filters="sRGB">
+  <feColorMatrix type="matrix" values="
+   1 0 0 0 0
+   0 1 0 0 0
+   0 0 1 0 0
+   2 -1 -1 0 -0.20
+  "/>
+ </filter>
+</svg>
+
 <div id="game">
 
  <div id="controls">
@@ -149,7 +161,7 @@ html,body{
 <script>
 const images={
  tank:"https://i.hizliresim.com/e8vjnis3.png",
- fish:"https://i.hizliresim.com/3l0lmmgv.png"
+ fish:"https://raw.githubusercontent.com/flakkasizboyle/akvaryum/main/Gemini_Generated_Image%20(6).png"
 };
 
 const TOTAL_FRAMES=4;
@@ -209,7 +221,7 @@ function animate(time){
  if(time-lastMove>30){
 
   x+=direction*.12;
-  y=45+Math.sin(time/1100)*3;
+  y=34+Math.sin(time/1100)*2.5;
 
   if(x>=78){
    x=78;
