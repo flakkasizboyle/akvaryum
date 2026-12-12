@@ -55,8 +55,8 @@ html,body{
  pointer-events:none;
 }
 
-/* Soytarı balığı: koordinatlarla kesilen 5 kare, ortak 224×265 tuval. */
-#fish2{aspect-ratio:224 / 265;}
+/* Soytarı balığı: gerçek içerik sınırlarına göre otomatik hizalanır. */
+#fish2{aspect-ratio:1 / 1;}
 
 #fishSprite,#fish2Sprite{
  width:100%;
@@ -337,36 +337,61 @@ createFishController(fish2,fish2Sprite,68,58,5);
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
 clownfishImage.onload=()=>{
- /* Kaynak görselden, kullanıcının verdiği gerçek koordinatlarla beş kareyi kes.
-    Her kareyi aynı 224×265 tuvale dikeyde 265 px yüksekliğe ölçekleyip ortala.
-    Böylece kare genişliği/yüksekliği değişse bile animasyon boyutu sabit kalır. */
- const frameRects=[
-  {x:4,y:3,w:224,h:257},
-  {x:230,y:4,w:208,h:260},
-  {x:447,y:7,w:201,h:265},
-  {x:646,y:12,w:214,h:256},
-  {x:865,y:20,w:215,h:245}
- ];
- const fw=224,fh=265;
+ /* YALNIZCA DİKEY AYIRMA SINIRLARI kullanılır.
+    Yatay üst/alt sınırları her kare için şeffaf piksellerden otomatik bulunur.
+    Her kare aynı piksel ölçeğinde, ortak merkezli bir hücreye yerleştirilir. */
+ const verticalBounds=[4,230,447,646,865,1086];
+ const source=document.createElement("canvas");
+ source.width=clownfishImage.naturalWidth;
+ source.height=clownfishImage.naturalHeight;
+ const sourceCtx=source.getContext("2d",{willReadFrequently:true});
+ sourceCtx.drawImage(clownfishImage,0,0);
+ const pixels=sourceCtx.getImageData(0,0,source.width,source.height).data;
+ const crops=[];
+ let cellW=0,cellH=0;
+ for(let i=0;i<5;i++){
+  const x0=verticalBounds[i],x1=verticalBounds[i+1];
+  let minX=x1,minY=source.height,maxX=x0-1,maxY=-1;
+  for(let y=0;y<source.height;y++){
+   for(let x=x0;x<x1;x++){
+    const alpha=pixels[(y*source.width+x)*4+3];
+    if(alpha>12){
+     if(x<minX)minX=x;
+     if(x>maxX)maxX=x;
+     if(y<minY)minY=y;
+     if(y>maxY)maxY=y;
+    }
+   }
+  }
+  if(maxX<minX || maxY<minY) throw new Error("Soytarı balığının "+(i+1)+". karesi boş bulundu.");
+  const crop={x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+  crops.push(crop);
+  cellW=Math.max(cellW,crop.w);
+  cellH=Math.max(cellH,crop.h);
+ }
+ /* Bütün kareler aynı ölçekle çizilir; kareye özel büyütme/küçültme yapılmaz.
+    İçerik kutularının merkezi ortak hücrenin merkezine sabitlenir. */
  const sheet=document.createElement("canvas");
- sheet.width=fw*5;sheet.height=fh;
+ sheet.width=cellW*5;
+ sheet.height=cellH;
  const ctx=sheet.getContext("2d");
  ctx.clearRect(0,0,sheet.width,sheet.height);
- for(let i=0;i<frameRects.length;i++){
-  const r=frameRects[i];
-  const scale=fh/r.h;
-  const dw=r.w*scale,dx=i*fw+(fw-dw)/2;
-  ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality="high";
-  ctx.drawImage(clownfishImage,r.x,r.y,r.w,r.h,dx,0,dw,fh);
- }
- fish2Sprite.style.backgroundImage=`url("${sheet.toDataURL("image/png")}")`;
+ ctx.imageSmoothingEnabled=false;
+ crops.forEach((r,i)=>{
+  const dx=i*cellW+Math.floor((cellW-r.w)/2);
+  const dy=Math.floor((cellH-r.h)/2);
+  ctx.drawImage(clownfishImage,r.x,r.y,r.w,r.h,dx,dy,r.w,r.h);
+ });
+ fish2.style.aspectRatio=cellW+" / "+cellH;
+ fish2Sprite.style.backgroundImage='url("'+sheet.toDataURL("image/png")+'")';
  fish2Sprite.style.backgroundSize="500% 100%";
  fish2Sprite.style.backgroundRepeat="no-repeat";
  fish2Sprite.style.backgroundPosition="0% 0%";
  message.textContent="Soytarı balığı animasyonu hazır!";
 };
-clownfishImage.onerror=()=>{message.textContent="Soytarı balığı görseli yüklenemedi.";};
+clownfishImage.onerror=()=>{
+ message.textContent="Soytarı balığı görseli yüklenemedi.";
+};
 clownfishImage.src=images.clownfish;
 
 /* TAM EKRAN VE YATAY MOD */
