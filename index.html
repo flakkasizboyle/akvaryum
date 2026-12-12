@@ -297,8 +297,29 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
  const isMoorishFish=spriteElement===fish3Sprite;
- const moorishSequence=[0,1,2,3,4,3,2,1];
+ const moorishSequence=[0,1,2,3,2,1];
  let moorishSequenceIndex=0;
+ let moorishWindow=-1,moorishEvents=[],moorishEventIndex=0,moorishPending=0;
+ let moorishSpecialPhase=0;
+
+ function scheduleMoorishEvents(time){
+  const windowIndex=Math.floor(time/10000);
+  if(windowIndex===moorishWindow)return;
+  moorishWindow=windowIndex;
+  moorishEvents=[
+   500+Math.random()*9000,
+   500+Math.random()*9000
+  ].sort((a,b)=>a-b).map(offset=>windowIndex*10000+offset);
+  moorishEventIndex=0;
+ }
+
+ function updateMoorishEvents(time){
+  scheduleMoorishEvents(time);
+  while(moorishEventIndex<moorishEvents.length && time>=moorishEvents[moorishEventIndex]){
+   moorishPending++;
+   moorishEventIndex++;
+  }
+ }
 
  /* Soytarı balığında ilk 4 kare normal döngüde oynar.
     5. (ağız açık) kare, her 10 saniyelik aralıkta rastgele 1 veya 2 kez gösterilir. */
@@ -361,6 +382,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 
  function animate(time){
   if(isClownfish)scheduleMouthEvents(time);
+  if(isMoorishFish)updateMoorishEvents(time);
   if(time-lastFrame>=FRAME_INTERVAL){
    if(isClownfish){
     /* Ağız açık 5. kare yalnızca rastgele tetiklenen kısa anlarda oynar.
@@ -370,8 +392,20 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
     if(isMoorishFish){
-     frame=moorishSequence[moorishSequenceIndex];
-     moorishSequenceIndex=(moorishSequenceIndex+1)%moorishSequence.length;
+     if(moorishSpecialPhase===1){
+      frame=4;
+      moorishSpecialPhase=2;
+     }else if(moorishSpecialPhase===2){
+      frame=3;
+      moorishSpecialPhase=0;
+     }else{
+      frame=moorishSequence[moorishSequenceIndex];
+      moorishSequenceIndex=(moorishSequenceIndex+1)%moorishSequence.length;
+      if(frame===3 && moorishPending>0){
+       moorishPending--;
+       moorishSpecialPhase=1;
+      }
+     }
     }else{
      frame=(frame+1)%frameCount;
     }
