@@ -163,7 +163,36 @@ const fish=document.getElementById("fish");
 const fishSprite=document.getElementById("fishSprite");
 const message=document.getElementById("message");
 
-tankImage.src=images.tank;
+/* AKVARYUM GÖRSEL KARELERİ */
+const tankFrames=Array.from({length:8},(_,i)=>
+ "./aquarium_"+String(i+1).padStart(2,"0")+".png"
+);
+const TANK_FRAME_INTERVAL=160;
+let tankFrameIndex=0;
+let tankAnimationStarted=false;
+let tankFramesLoaded=0;
+let tankFramesFailed=false;
+const tankFrameCache=tankFrames.map((src)=>{
+ const img=new Image();
+ img.onload=()=>{
+  tankFramesLoaded++;
+  if(tankFramesLoaded===tankFrames.length && !tankFramesFailed && !tankAnimationStarted){
+   tankAnimationStarted=true;
+   setInterval(()=>{
+    tankFrameIndex=(tankFrameIndex+1)%tankFrames.length;
+    tankImage.src=tankFrameCache[tankFrameIndex].src;
+   },TANK_FRAME_INTERVAL);
+  }
+ };
+ img.onerror=()=>{
+  tankFramesFailed=true;
+  message.textContent="Akvaryum animasyon karelerinden biri yüklenemedi.";
+ };
+ img.src=src;
+ return img;
+});
+
+tankImage.src=tankFrames[0];
 
 tankImage.onerror=()=>{
  message.textContent="Akvaryum görseli yüklenemedi.";
