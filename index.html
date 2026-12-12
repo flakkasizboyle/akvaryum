@@ -120,93 +120,6 @@ html,body{
   transform:translate(-50%,-50%) rotate(90deg);
  }
 }
-
-/* SU VE ORTAM HAREKETLERI */
-#tankImage{
- transform-origin:center;
- animation:tankBreath 9s ease-in-out infinite;
-}
-@keyframes tankBreath{
- 0%,100%{transform:scale(1.001) translateY(0)}
- 50%{transform:scale(1.004) translateY(-1px)}
-}
-#waterFX{
- position:absolute;
- inset:0;
- z-index:2;
- overflow:hidden;
- pointer-events:none;
-}
-#waterFX::before{
- content:"";
- position:absolute;
- inset:-25%;
- background:
-  radial-gradient(ellipse at 18% 22%,rgba(195,244,255,.16),transparent 28%),
-  radial-gradient(ellipse at 72% 35%,rgba(166,231,245,.13),transparent 32%),
-  radial-gradient(ellipse at 48% 78%,rgba(202,245,255,.10),transparent 30%),
-  linear-gradient(112deg,transparent 35%,rgba(210,248,255,.055) 48%,transparent 60%);
- background-size:130% 130%,145% 145%,120% 120%,220% 100%;
- mix-blend-mode:screen;
- opacity:.62;
- animation:waterDrift 16s ease-in-out infinite alternate;
-}
-#waterFX::after{
- content:"";
- position:absolute;
- left:-10%;
- right:-10%;
- bottom:-5%;
- height:31%;
- background:
-  radial-gradient(ellipse at 20% 75%,rgba(184,238,220,.13),transparent 38%),
-  radial-gradient(ellipse at 72% 65%,rgba(174,226,220,.12),transparent 42%);
- filter:blur(7px);
- opacity:.65;
- animation:floorShimmer 8s ease-in-out infinite alternate;
-}
-@keyframes waterDrift{
- 0%{transform:translate3d(-2%,1%,0) rotate(-1deg);background-position:0% 0%,100% 20%,20% 100%,0% 50%}
- 100%{transform:translate3d(2%,-1%,0) rotate(1deg);background-position:100% 100%,0% 80%,80% 0%,100% 50%}
-}
-@keyframes floorShimmer{
- from{transform:translateX(-2%) scaleY(.96);opacity:.42}
- to{transform:translateX(2%) scaleY(1.04);opacity:.72}
-}
-.bubble{
- position:absolute;
- bottom:-18px;
- width:5px;
- height:5px;
- border:1px solid rgba(225,250,255,.48);
- border-radius:50%;
- background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.42),rgba(180,235,245,.06) 65%,transparent);
- box-shadow:0 0 5px rgba(190,240,255,.16);
- animation:bubbleRise var(--duration) linear forwards;
-}
-@keyframes bubbleRise{
- 0%{transform:translate3d(0,0,0) scale(.65);opacity:0}
- 12%{opacity:.55}
- 80%{opacity:.38}
- 100%{transform:translate3d(var(--drift),-115vh,0) scale(1.15);opacity:0}
-}
-.waterParticle{
- position:absolute;
- width:2px;
- height:2px;
- border-radius:50%;
- background:rgba(226,249,255,.5);
- box-shadow:0 0 4px rgba(210,245,255,.35);
- animation:particleFloat var(--duration) ease-in-out infinite alternate;
-}
-@keyframes particleFloat{
- from{transform:translate3d(0,0,0);opacity:.12}
- to{transform:translate3d(var(--drift),-22px,0);opacity:.48}
-}
-@media (prefers-reduced-motion:reduce){
- #tankImage,#waterFX::before,#waterFX::after,.bubble,.waterParticle{animation:none!important}
-}
-
 </style>
 </head>
 
@@ -229,7 +142,6 @@ html,body{
    <div id="fishSprite"></div>
   </div>
 
-  <div id="waterFX" aria-hidden="true"></div>
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
@@ -325,33 +237,6 @@ function animate(time){
 }
 
 requestAnimationFrame(animate);
-
-
-/* HAFIF KABARCIKLAR VE SUDA SUZULEN PARTIKULLER */
-const waterFX=document.getElementById("waterFX");
-function addBubble(){
- const b=document.createElement("span");
- b.className="bubble";
- const size=3+Math.random()*5;
- b.style.width=size+"px";
- b.style.height=size+"px";
- b.style.left=(8+Math.random()*84)+"%";
- b.style.setProperty("--duration",(7+Math.random()*7)+"s");
- b.style.setProperty("--drift",(-18+Math.random()*36)+"px");
- waterFX.appendChild(b);
- b.addEventListener("animationend",()=>b.remove(),{once:true});
-}
-function addParticle(){
- const p=document.createElement("span");
- p.className="waterParticle";
- p.style.left=(5+Math.random()*90)+"%";
- p.style.top=(12+Math.random()*78)+"%";
- p.style.setProperty("--duration",(5+Math.random()*8)+"s");
- p.style.setProperty("--drift",(-12+Math.random()*24)+"px");
- waterFX.appendChild(p);
-}
-for(let i=0;i<13;i++) addParticle();
-setInterval(addBubble,1250);
 
 /* TAM EKRAN VE YATAY MOD */
 
