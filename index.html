@@ -55,6 +55,9 @@ html,body{
  pointer-events:none;
 }
 
+/* Yeni soytarı balığının tek karesinin gerçek oranı: 217.2 × 301 */
+#fish2{aspect-ratio:217.2 / 301;}
+
 #fishSprite,#fish2Sprite{
  width:100%;
  height:100%;
@@ -190,7 +193,7 @@ html,body{
 const images={
  tank:"./akvaryum.png",
  fish:"./Gemini_Generated_Image%20(6).png",
- clownfish:"./soytari.png"
+ clownfish:"./soytari_5_kare.png"
 };
 
 const TOTAL_FRAMES=4;
@@ -252,7 +255,7 @@ function pointInsidePolygon(px,py){
  return inside;
 }
 
-function createFishController(fishElement,spriteElement,startX,startY){
+function createFishController(fishElement,spriteElement,startX,startY,frameCount=4){
  let centerX=startX,centerY=startY,vx=0,vy=0;
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
@@ -291,8 +294,8 @@ function createFishController(fishElement,spriteElement,startX,startY){
 
  function animate(time){
   if(time-lastFrame>=FRAME_INTERVAL){
-   frame=(frame+1)%TOTAL_FRAMES;
-   const pos=frame*100/(TOTAL_FRAMES-1);
+   frame=(frame+1)%frameCount;
+   const pos=frame*100/(frameCount-1);
    if(spriteElement===fish2Sprite){
     /* Soytarı balığında kareleri tam piksel genişliğinde seç. */
     spriteElement.style.backgroundPosition=(-frame*spriteElement.clientWidth)+"px 0px";
@@ -328,14 +331,14 @@ function createFishController(fishElement,spriteElement,startX,startY){
  requestAnimationFrame(animate);
 }
 
-createFishController(fish,fishSprite,35,49);
-createFishController(fish2,fish2Sprite,68,58);
+createFishController(fish,fishSprite,35,49,4);
+createFishController(fish2,fish2Sprite,68,58,5);
 
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
 clownfishImage.onload=()=>{
  fish2Sprite.style.backgroundImage=`url("${images.clownfish}")`;
- fish2Sprite.style.backgroundSize=`${TOTAL_FRAMES*100}% 100%`;
+ fish2Sprite.style.backgroundSize="500% 100%";
  fish2Sprite.style.backgroundRepeat="no-repeat";
 };
 clownfishImage.onerror=()=>{message.textContent="Soytarı balığı görseli yüklenemedi.";};
