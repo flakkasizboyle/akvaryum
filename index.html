@@ -105,6 +105,18 @@ html,body{
  mask-repeat:no-repeat;
 }
 
+/* Aynı su altı ışık kırılması yeni iki balığa da uygulanır. */
+#fish3Sprite::after,#fish4Sprite::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);
+ background-size:190% 190%,220% 220%,160% 160%;mix-blend-mode:screen;opacity:.48;
+ animation:underwaterCaustics 5.5s ease-in-out infinite alternate;
+ -webkit-mask-image:var(--fish-mask);mask-image:var(--fish-mask);
+ -webkit-mask-size:500% 100%;mask-size:500% 100%;
+ -webkit-mask-position:var(--fish-frame-pos,0%) 50%;mask-position:var(--fish-frame-pos,0%) 50%;
+ -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+}
+
 #fishSprite::after{
  content:"";
  position:absolute;
@@ -508,6 +520,7 @@ moorishImage.onload=()=>{
  fish3.style.width="5.2%";
  fish3.style.aspectRatio=frameWidth+" / "+frameHeight;
  fish3Sprite.style.backgroundImage='url("'+images.moorish+'")';
+ fish3Sprite.style.setProperty("--fish-mask",'url("'+images.moorish+'")');
  fish3Sprite.style.backgroundSize="500% 100%";
  fish3Sprite.style.backgroundRepeat="no-repeat";
  fish3Sprite.style.backgroundPosition="0% 50%";
@@ -528,6 +541,7 @@ doryImage.onload=()=>{
  fish4.style.width="5.2%";
  fish4.style.aspectRatio=frameWidth+" / "+frameHeight;
  fish4Sprite.style.backgroundImage='url("'+images.dory+'")';
+ fish4Sprite.style.setProperty("--fish-mask",'url("'+images.dory+'")');
  fish4Sprite.style.backgroundSize="500% 100%";
  fish4Sprite.style.backgroundRepeat="no-repeat";
  fish4Sprite.style.backgroundPosition="0% 50%";
@@ -585,6 +599,7 @@ function startDoryAnimation(){
     }
    }
    fish4Sprite.style.backgroundPosition=(frame*25)+"% 50%";
+   fish4Sprite.style.setProperty("--fish-frame-pos",(frame*25)+"%");
    lastFrameTime=time;
   }
   requestAnimationFrame(animate);
