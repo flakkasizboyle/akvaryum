@@ -47,7 +47,7 @@ html,body{
 
 
 
-#fish,#fish2{
+#fish,#fish2,#fish3{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -59,7 +59,7 @@ html,body{
 }
 
 /* Soytarı balığı: gerçek içerik sınırlarına göre otomatik hizalanır. */
-#fish2{aspect-ratio:1 / 1;}
+#fish2,#fish3{aspect-ratio:1 / 1;}
 
 #fishSprite,#fish2Sprite{
  width:100%;
@@ -210,6 +210,10 @@ html,body{
    <div id="fish2Sprite"></div>
   </div>
 
+  <div id="fish3">
+   <div id="fish3Sprite"></div>
+  </div>
+
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
@@ -221,7 +225,8 @@ html,body{
 const images={
  tank:"./akvaryum.png",
  fish:"./Gemini_Generated_Image%20(6).png",
- clownfish:"./yenisoytari.png"
+ clownfish:"./yenisoytari.png",
+ moorish:"./moorish.png"
 };
 
 const TOTAL_FRAMES=4;
@@ -232,6 +237,8 @@ const fish=document.getElementById("fish");
 const fishSprite=document.getElementById("fishSprite");
 const fish2=document.getElementById("fish2");
 const fish2Sprite=document.getElementById("fish2Sprite");
+const fish3=document.getElementById("fish3");
+const fish3Sprite=document.getElementById("fish3Sprite");
 const message=document.getElementById("message");
 
 
@@ -394,6 +401,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 
 createFishController(fish,fishSprite,35,49,4);
 createFishController(fish2,fish2Sprite,68,58,5);
+createFishController(fish3,fish3Sprite,48,65,5);
 
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
@@ -432,6 +440,40 @@ clownfishImage.onerror=()=>{
  message.textContent="Soytarı balığı görseli yüklenemedi.";
 };
 clownfishImage.src=images.clownfish;
+
+/* MOORISH IDOL: KULLANICININ VERDİĞİ 5 KARE KOORDİNATLARIYLA KIRPMA */
+const moorishImage=new Image();
+moorishImage.onload=()=>{
+ const crops=[
+  {x:34,y:178,w:285,h:285},
+  {x:319,y:178,w:285,h:285},
+  {x:604,y:178,w:285,h:285},
+  {x:889,y:178,w:285,h:285},
+  {x:1174,y:178,w:285,h:285}
+ ];
+ const frameSize=285;
+ const sheet=document.createElement("canvas");
+ sheet.width=frameSize*5;
+ sheet.height=frameSize;
+ const ctx=sheet.getContext("2d");
+ ctx.clearRect(0,0,sheet.width,sheet.height);
+ ctx.imageSmoothingEnabled=true;
+ crops.forEach((crop,i)=>{
+  ctx.drawImage(moorishImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
+ });
+ const sheetUrl=sheet.toDataURL("image/png");
+ fish3.style.width="5.2%";
+ fish3.style.aspectRatio="1 / 1";
+ fish3Sprite.style.backgroundImage='url("'+sheetUrl+'")';
+ fish3Sprite.style.backgroundSize="500% 100%";
+ fish3Sprite.style.backgroundRepeat="no-repeat";
+ fish3Sprite.style.backgroundPosition="0% 50%";
+ message.textContent="Moorish Idol balığı akvaryuma eklendi!";
+};
+moorishImage.onerror=()=>{
+ message.textContent="Moorish Idol görseli yüklenemedi. moorish.png dosyasını kontrol et.";
+};
+moorishImage.src=images.moorish;
 
 /* TAM EKRAN VE YATAY MOD */
 
