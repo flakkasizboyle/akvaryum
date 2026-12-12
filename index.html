@@ -47,7 +47,7 @@ html,body{
 
 
 
-#fish,#fish2,#fish3{
+#fish,#fish2,#fish3,#fish4{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -58,10 +58,15 @@ html,body{
  pointer-events:none;
 }
 
-/* Soytarı balığı: gerçek içerik sınırlarına göre otomatik hizalanır. */
-#fish2,#fish3{aspect-ratio:1 / 1;}
+/* Soytarı, Moorish Idol ve Dory kare sprite kullanır. */
+#fish2,#fish3,#fish4{aspect-ratio:1 / 1;}
+#fish4{
+ width:5.2%;
+ left:77%;
+ top:48%;
+}
 
-#fishSprite,#fish2Sprite,#fish3Sprite{
+#fishSprite,#fish2Sprite,#fish3Sprite,#fish4Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -214,6 +219,10 @@ html,body{
    <div id="fish3Sprite"></div>
   </div>
 
+  <div id="fish4">
+   <div id="fish4Sprite"></div>
+  </div>
+
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
@@ -226,7 +235,8 @@ const images={
  tank:"./akvaryum.png",
  fish:"./Gemini_Generated_Image%20(6).png",
  clownfish:"./yenisoytari.png",
- moorish:"./moorish.png"
+ moorish:"./moorish.png",
+ dory:"./dorry.png"
 };
 
 const TOTAL_FRAMES=4;
@@ -239,6 +249,8 @@ const fish2=document.getElementById("fish2");
 const fish2Sprite=document.getElementById("fish2Sprite");
 const fish3=document.getElementById("fish3");
 const fish3Sprite=document.getElementById("fish3Sprite");
+const fish4=document.getElementById("fish4");
+const fish4Sprite=document.getElementById("fish4Sprite");
 const message=document.getElementById("message");
 
 
@@ -516,6 +528,94 @@ moorishImage.onerror=()=>{
  message.textContent="Moorish Idol görseli yüklenemedi. moorish.png dosyasını kontrol et.";
 };
 moorishImage.src=images.moorish;
+
+/* DORY / MAVİ CERRAH BALIĞI: 5 KAREYİ KULLANICININ KOORDİNATLARIYLA KIRP.
+   Balığın gövdesi akvaryumda sabit kalır; yalnızca sprite kareleri değişir. */
+const doryImage=new Image();
+doryImage.onload=()=>{
+ const crops=[
+  {x:2,y:171,w:298,h:298},
+  {x:300,y:171,w:298,h:298},
+  {x:598,y:171,w:298,h:298},
+  {x:896,y:171,w:298,h:298},
+  {x:1194,y:171,w:298,h:298}
+ ];
+ const frameSize=298;
+ const sheet=document.createElement("canvas");
+ sheet.width=frameSize*5;
+ sheet.height=frameSize;
+ const ctx=sheet.getContext("2d");
+ ctx.clearRect(0,0,sheet.width,sheet.height);
+ ctx.imageSmoothingEnabled=true;
+ crops.forEach((crop,i)=>{
+  ctx.drawImage(doryImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
+ });
+ const sheetUrl=sheet.toDataURL("image/png");
+ fish4Sprite.style.backgroundImage='url("'+sheetUrl+'")';
+ fish4Sprite.style.backgroundSize="500% 100%";
+ fish4Sprite.style.backgroundRepeat="no-repeat";
+ fish4Sprite.style.backgroundPosition="0% 50%";
+ message.textContent="Dory akvaryuma eklendi!";
+ startDoryAnimation();
+};
+doryImage.onerror=()=>{
+ message.textContent="Dory görseli yüklenemedi. dorry.png dosyasını kontrol et.";
+};
+doryImage.src=images.dory;
+
+/* Dory sabit konumda kalır. İlk dört kare yüzgeç animasyonu,
+   beşinci kare ise kısa ve seyrek ağız açma anıdır. */
+function startDoryAnimation(){
+ const sequence=[0,1,2,3,2,1];
+ let sequenceIndex=0;
+ let frame=0;
+ let lastFrameTime=0;
+ let windowIndex=-1;
+ let specialEvents=[];
+ let eventIndex=0;
+ let pending=0;
+ let specialPhase=0;
+
+ function scheduleEvents(time){
+  const currentWindow=Math.floor(time/10000);
+  if(currentWindow===windowIndex)return;
+  windowIndex=currentWindow;
+  specialEvents=[
+   700+Math.random()*8600,
+   700+Math.random()*8600
+  ].sort((a,b)=>a-b).map(offset=>currentWindow*10000+offset);
+  eventIndex=0;
+ }
+
+ function animate(time){
+  scheduleEvents(time);
+  while(eventIndex<specialEvents.length && time>=specialEvents[eventIndex]){
+   pending++;
+   eventIndex++;
+  }
+
+  if(time-lastFrameTime>=FRAME_INTERVAL){
+   if(specialPhase===1){
+    frame=4;
+    specialPhase=2;
+   }else if(specialPhase===2){
+    frame=3;
+    specialPhase=0;
+   }else{
+    frame=sequence[sequenceIndex];
+    sequenceIndex=(sequenceIndex+1)%sequence.length;
+    if(frame===3 && pending>0){
+     pending--;
+     specialPhase=1;
+    }
+   }
+   fish4Sprite.style.backgroundPosition=(frame*25)+"% 50%";
+   lastFrameTime=time;
+  }
+  requestAnimationFrame(animate);
+ }
+ requestAnimationFrame(animate);
+}
 
 /* TAM EKRAN VE YATAY MOD */
 
