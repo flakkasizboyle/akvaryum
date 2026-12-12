@@ -151,18 +151,7 @@ html,body{
   transform:translate(-50%,-50%) rotate(90deg);
  }
 }
-/* Soytarı balığının dört karesi CSS sprite animasyonuyla oynatılır. */
-#fish2Sprite{
- animation:clownfishFrames .48s steps(4,end) infinite;
-}
-@keyframes clownfishFrames{
- from{background-position:0% 50%}
- to{background-position:100% 50%}
-}
-#fish2Sprite::after{
- -webkit-mask-image:url("./soytari.png");
- mask-image:url("./soytari.png");
-}
+
 
 </style>
 </head>
