@@ -367,27 +367,32 @@ createFishController(fish2,fish2Sprite,68,58,5);
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
 clownfishImage.onload=()=>{
- /* Yeni 5 karelik görsel: 1493x640.
-    Beş eşit yatay hücreden, balığın çevresindeki aynı kare alan alınır.
-    Her kare 200x200'e aynı ölçekte yerleştirilir. */
- const frameWidth=clownfishImage.naturalWidth/5;
- const cropY=170;
- const cropSize=frameWidth;
+ /* Kullanıcının verdiği kesin kırpma koordinatları:
+    Kaynak: 1493x640. Her kare: 265x265.
+    Beş kare aynı boyutta tek bir şerit halinde birleştirilir. */
+ const crops=[
+  {x:34,y:190,w:265,h:265},
+  {x:325,y:190,w:265,h:265},
+  {x:617,y:190,w:265,h:265},
+  {x:903,y:190,w:265,h:265},
+  {x:1197,y:190,w:265,h:265}
+ ];
+ const frameSize=265;
  const sheet=document.createElement("canvas");
- sheet.width=1000;
- sheet.height=200;
+ sheet.width=frameSize*5;
+ sheet.height=frameSize;
  const ctx=sheet.getContext("2d");
  ctx.clearRect(0,0,sheet.width,sheet.height);
  ctx.imageSmoothingEnabled=false;
- for(let i=0;i<5;i++){
-  ctx.drawImage(clownfishImage,i*frameWidth,cropY,frameWidth,cropSize,i*200,0,200,200);
- }
+ crops.forEach((crop,i)=>{
+  ctx.drawImage(clownfishImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
+ });
  fish2.style.aspectRatio="1 / 1";
  fish2Sprite.style.backgroundImage='url("'+sheet.toDataURL("image/png")+'")';
  fish2Sprite.style.backgroundSize="500% 100%";
  fish2Sprite.style.backgroundRepeat="no-repeat";
  fish2Sprite.style.backgroundPosition="0% 0%";
- message.textContent="Soytarı balığı: 5 eşit kare yüklendi!";
+ message.textContent="Soytarı balığı: koordinatlarla kesilmiş 5 kare yüklendi!";
 };
 clownfishImage.onerror=()=>{
  message.textContent="Soytarı balığı görseli yüklenemedi.";
