@@ -44,7 +44,7 @@ html,body{
  image-rendering:pixelated;
 }
 
-#fish{
+#fish,#fish2{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -55,7 +55,7 @@ html,body{
  pointer-events:none;
 }
 
-#fishSprite{
+#fishSprite,#fish2Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -173,6 +173,10 @@ html,body{
    <div id="fishSprite"></div>
   </div>
 
+  <div id="fish2">
+   <div id="fish2Sprite"></div>
+  </div>
+
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
@@ -183,7 +187,8 @@ html,body{
 <script>
 const images={
  tank:"./akvaryum.png",
- fish:"./Gemini_Generated_Image%20(6).png"
+ fish:"./Gemini_Generated_Image%20(6).png",
+ clownfish:"./soytari.png"
 };
 
 const TOTAL_FRAMES=4;
@@ -192,6 +197,8 @@ const FRAME_INTERVAL=120;
 const tankImage=document.getElementById("tankImage");
 const fish=document.getElementById("fish");
 const fishSprite=document.getElementById("fishSprite");
+const fish2=document.getElementById("fish2");
+const fish2Sprite=document.getElementById("fish2Sprite");
 const message=document.getElementById("message");
 
 /* ANİMASYONLU AKVARYUM GIF'İ */
@@ -223,10 +230,12 @@ spriteSheet.onerror=()=>{
 
 spriteSheet.src=images.fish;
 
-/* BALIK HAREKETİ: TANIMLANAN AKVARYUM POLİGONU İÇİNDE DOLAŞMA */
+#fish2Sprite::after{
+ -webkit-mask-image:url("./soytari.png");
+ mask-image:url("./soytari.png");
+}
 
-/* Koordinatlar 1672x941 kaynak görselinden yüzdeye çevrilmiştir.
-   Tank görseli ekrana tam yayıldığı için yüzde koordinatları doğrudan kullanılır. */
+/* BALIKLARIN ORTAK SINIRLAR İÇİNDE BAĞIMSIZ HAREKETİ */
 const aquariumBoundary=[
  {x:3.1818,y:27.2976},
  {x:95.4982,y:28.1254},
@@ -234,15 +243,6 @@ const aquariumBoundary=[
  {x:3.7255,y:78.4793},
  {x:3.1047,y:28.2635}
 ];
-
-let centerX=50;
-let centerY=52;
-let vx=0;
-let vy=0;
-let targetX=centerX;
-let targetY=centerY;
-let nextTargetTime=0;
-let lastMoveTime=0;
 
 function pointInsidePolygon(px,py){
  let inside=false;
@@ -255,113 +255,89 @@ function pointInsidePolygon(px,py){
  return inside;
 }
 
-/* Balığın yalnızca merkezi değil, dört köşesi de sınır içinde kalmalı. */
-function fishFitsAt(cx,cy){
- const tankRect=document.getElementById("tank").getBoundingClientRect();
- const halfW=(fish.offsetWidth/tankRect.width)*50;
- const halfH=(fish.offsetHeight/tankRect.height)*50;
- return pointInsidePolygon(cx-halfW,cy-halfH) &&
-        pointInsidePolygon(cx+halfW,cy-halfH) &&
-        pointInsidePolygon(cx-halfW,cy+halfH) &&
-        pointInsidePolygon(cx+halfW,cy+halfH);
-}
+function createFishController(fishElement,spriteElement,startX,startY){
+ let centerX=startX,centerY=startY,vx=0,vy=0;
+ let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
+ let frame=0,lastFrame=0;
 
-function chooseNewTarget(time){
- /* Yakın hedeflere takılmaması için çok sayıda aday üretip
-    mevcut konumdan yeterince uzak olanı seç. */
- let best=null;
- let bestDistance=0;
- for(let attempt=0;attempt<1200;attempt++){
-  const px=3.5+Math.random()*93;
-  const py=28+Math.random()*52;
-  if(!fishFitsAt(px,py)) continue;
-  const d=Math.hypot(px-centerX,py-centerY);
-  if(d>bestDistance){
-   bestDistance=d;
-   best={x:px,y:py};
+ function fitsAt(cx,cy){
+  const rect=document.getElementById("tank").getBoundingClientRect();
+  const halfW=(fishElement.offsetWidth/rect.width)*50;
+  const halfH=(fishElement.offsetHeight/rect.height)*50;
+  return pointInsidePolygon(cx-halfW,cy-halfH) &&
+         pointInsidePolygon(cx+halfW,cy-halfH) &&
+         pointInsidePolygon(cx-halfW,cy+halfH) &&
+         pointInsidePolygon(cx+halfW,cy+halfH);
+ }
+
+ function chooseTarget(time){
+  let best=null,bestDistance=0;
+  for(let attempt=0;attempt<1200;attempt++){
+   const px=3.5+Math.random()*93,py=28+Math.random()*52;
+   if(!fitsAt(px,py)) continue;
+   const d=Math.hypot(px-centerX,py-centerY);
+   if(d>bestDistance){bestDistance=d;best={x:px,y:py};}
+   if(d>=27) break;
   }
-  if(d>=27) break;
- }
- if(best && bestDistance>=18){
-  targetX=best.x;
-  targetY=best.y;
-  const distance=Math.hypot(targetX-centerX,targetY-centerY);
-  /* Hedefe varabilecek kadar süre tanı; varınca kısa süre oyalan. */
-  nextTargetTime=time+(distance/3.0)*1000+1200+Math.random()*1200;
- }else if(best){
-  targetX=best.x;
-  targetY=best.y;
-  const distance=Math.hypot(targetX-centerX,targetY-centerY);
-  nextTargetTime=time+(distance/3.0)*1000+1500;
- }else{
-  targetX=centerX;
-  targetY=centerY;
-  nextTargetTime=time+1500;
- }
-}
-
-let frame=0;
-let lastFrame=0;
-
-function animate(time){
-
- if(time-lastFrame>=FRAME_INTERVAL){
-  frame=(frame+1)%TOTAL_FRAMES;
-  const framePosition=frame*100/(TOTAL_FRAMES-1);
-  fishSprite.style.backgroundPosition=framePosition+"% 50%";
-  fishSprite.style.setProperty("--frame-pos",framePosition+"%");
-  lastFrame=time;
+  if(best && bestDistance>=18){
+   targetX=best.x;targetY=best.y;
+   const distance=Math.hypot(targetX-centerX,targetY-centerY);
+   nextTargetTime=time+(distance/3.0)*1000+1200+Math.random()*1200;
+  }else if(best){
+   targetX=best.x;targetY=best.y;
+   const distance=Math.hypot(targetX-centerX,targetY-centerY);
+   nextTargetTime=time+(distance/3.0)*1000+1500;
+  }else{
+   targetX=centerX;targetY=centerY;nextTargetTime=time+1500;
+  }
  }
 
- if(!lastMoveTime){
+ function animate(time){
+  if(time-lastFrame>=FRAME_INTERVAL){
+   frame=(frame+1)%TOTAL_FRAMES;
+   const pos=frame*100/(TOTAL_FRAMES-1);
+   spriteElement.style.backgroundPosition=pos+"% 50%";
+   spriteElement.style.setProperty("--frame-pos",pos+"%");
+   lastFrame=time;
+  }
+  if(!lastMoveTime){lastMoveTime=time;chooseTarget(time);}
+  const delta=Math.min((time-lastMoveTime)/1000,0.05);
   lastMoveTime=time;
-  /* İlk konumu da balığın tamamı sınır içinde kalacak şekilde seç. */
-  chooseNewTarget(time);
+  if(time>=nextTargetTime || Math.hypot(targetX-centerX,targetY-centerY)<1.2) chooseTarget(time);
+
+  const dx=targetX-centerX,dy=targetY-centerY;
+  const distance=Math.hypot(dx,dy)||1,speed=3.0;
+  const desiredVX=(dx/distance)*speed,desiredVY=(dy/distance)*speed;
+  const steering=Math.min(1,delta*0.65);
+  vx+=(desiredVX-vx)*steering;vy+=(desiredVY-vy)*steering;
+  const oldX=centerX,oldY=centerY;
+  centerX+=vx*delta;centerY+=vy*delta;
+  if(!fitsAt(centerX,centerY)){
+   centerX=oldX;centerY=oldY;vx=0;vy=0;chooseTarget(time);
+  }
+  const rect=document.getElementById("tank").getBoundingClientRect();
+  const halfW=(fishElement.offsetWidth/rect.width)*50;
+  const halfH=(fishElement.offsetHeight/rect.height)*50;
+  fishElement.style.left=(centerX-halfW)+"%";
+  fishElement.style.top=(centerY-halfH)+"%";
+  spriteElement.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
+  requestAnimationFrame(animate);
  }
-
- const delta=Math.min((time-lastMoveTime)/1000,0.05);
- lastMoveTime=time;
-
- if(time>=nextTargetTime || Math.hypot(targetX-centerX,targetY-centerY)<1.2){
-  chooseNewTarget(time);
- }
-
- const dx=targetX-centerX;
- const dy=targetY-centerY;
- const distance=Math.hypot(dx,dy)||1;
- const speed=3.0;
- const desiredVX=(dx/distance)*speed;
- const desiredVY=(dy/distance)*speed;
- const steering=Math.min(1,delta*0.65);
- vx+=(desiredVX-vx)*steering;
- vy+=(desiredVY-vy)*steering;
-
- const oldX=centerX,oldY=centerY;
- centerX+=vx*delta;
- centerY+=vy*delta;
-
- /* Her karede sınır kontrolü; taşma olursa son güvenli konuma dön ve yeni hedef seç. */
- if(!fishFitsAt(centerX,centerY)){
-  centerX=oldX;
-  centerY=oldY;
-  vx=0;
-  vy=0;
-  chooseNewTarget(time);
- }
-
- const tankRect=document.getElementById("tank").getBoundingClientRect();
- const halfW=(fish.offsetWidth/tankRect.width)*50;
- const halfH=(fish.offsetHeight/tankRect.height)*50;
- fish.style.left=(centerX-halfW)+"%";
- fish.style.top=(centerY-halfH)+"%";
-
- /* Balık dik durur; yalnızca sağa/sola bakışı değişir. */
- fishSprite.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
-
  requestAnimationFrame(animate);
 }
 
-requestAnimationFrame(animate);
+createFishController(fish,fishSprite,35,49);
+createFishController(fish2,fish2Sprite,68,58);
+
+/* İKİNCİ BALIK: SOYTARI BALIĞI */
+const clownfishImage=new Image();
+clownfishImage.onload=()=>{
+ fish2Sprite.style.backgroundImage=`url("${images.clownfish}")`;
+ fish2Sprite.style.backgroundSize=`${TOTAL_FRAMES*100}% 100%`;
+ fish2Sprite.style.backgroundRepeat="no-repeat";
+};
+clownfishImage.onerror=()=>{message.textContent="Soytarı balığı görseli yüklenemedi.";};
+clownfishImage.src=images.clownfish;
 
 /* TAM EKRAN VE YATAY MOD */
 
