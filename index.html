@@ -151,6 +151,11 @@ html,body{
   transform:translate(-50%,-50%) rotate(90deg);
  }
 }
+#fish2Sprite::after{
+ -webkit-mask-image:url("./soytari.png");
+ mask-image:url("./soytari.png");
+}
+
 </style>
 </head>
 
@@ -229,11 +234,6 @@ spriteSheet.onerror=()=>{
 };
 
 spriteSheet.src=images.fish;
-
-#fish2Sprite::after{
- -webkit-mask-image:url("./soytari.png");
- mask-image:url("./soytari.png");
-}
 
 /* BALIKLARIN ORTAK SINIRLAR İÇİNDE BAĞIMSIZ HAREKETİ */
 const aquariumBoundary=[
