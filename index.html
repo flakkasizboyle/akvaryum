@@ -56,6 +56,8 @@ html,body{
  top:34%;
  z-index:3;
  pointer-events:none;
+ transform-origin:center center;
+ transition:transform .65s ease-in-out;
 }
 
 /* Soytarı, Moorish Idol ve Dory kare sprite kullanır. */
@@ -320,6 +322,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let centerX=startX,centerY=startY,vx=0,vy=0;
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
+ let currentAngle=0;
  const isMoorishFish=spriteElement===fish3Sprite;
  const moorishSequence=[0,1,2,3,2,1];
  let moorishSequenceIndex=0;
@@ -459,7 +462,14 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const halfH=(fishElement.offsetHeight/rect.height)*50;
   fishElement.style.left=(centerX-halfW)+"%";
   fishElement.style.top=(centerY-halfH)+"%";
-  spriteElement.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
+  /* Balığın burnu gerçek hareket yönüne döner.
+     Dikey harekette tamamen dikleşmesini önlemek için açı ±70° ile sınırlıdır.
+     Açı yumuşakça takip edilir; sağ-sol dönüşü de kapsayıcıda geçişlidir. */
+  const desiredAngle=Math.max(-70,Math.min(70,Math.atan2(vy,Math.max(Math.abs(vx),0.0001))*180/Math.PI));
+  const angleBlend=Math.min(1,delta*2.8);
+  currentAngle+=(desiredAngle-currentAngle)*angleBlend;
+  spriteElement.style.transform="rotate("+currentAngle.toFixed(2)+"deg)";
+  fishElement.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
   requestAnimationFrame(animate);
  }
  requestAnimationFrame(animate);
