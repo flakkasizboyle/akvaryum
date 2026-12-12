@@ -267,20 +267,37 @@ function fishFitsAt(cx,cy){
 }
 
 function chooseNewTarget(time){
- for(let attempt=0;attempt<500;attempt++){
-  const px=4+Math.random()*92;
-  const py=29+Math.random()*49;
-  if(fishFitsAt(px,py)){
-   targetX=px;
-   targetY=py;
-   nextTargetTime=time+3500+Math.random()*3500;
-   return;
+ /* Yakın hedeflere takılmaması için çok sayıda aday üretip
+    mevcut konumdan yeterince uzak olanı seç. */
+ let best=null;
+ let bestDistance=0;
+ for(let attempt=0;attempt<1200;attempt++){
+  const px=3.5+Math.random()*93;
+  const py=28+Math.random()*52;
+  if(!fishFitsAt(px,py)) continue;
+  const d=Math.hypot(px-centerX,py-centerY);
+  if(d>bestDistance){
+   bestDistance=d;
+   best={x:px,y:py};
   }
+  if(d>=27) break;
  }
- /* Güvenli bir hedef bulunamazsa mevcut konum korunur. */
- targetX=centerX;
- targetY=centerY;
- nextTargetTime=time+1500;
+ if(best && bestDistance>=18){
+  targetX=best.x;
+  targetY=best.y;
+  const distance=Math.hypot(targetX-centerX,targetY-centerY);
+  /* Hedefe varabilecek kadar süre tanı; varınca kısa süre oyalan. */
+  nextTargetTime=time+(distance/3.0)*1000+1200+Math.random()*1200;
+ }else if(best){
+  targetX=best.x;
+  targetY=best.y;
+  const distance=Math.hypot(targetX-centerX,targetY-centerY);
+  nextTargetTime=time+(distance/3.0)*1000+1500;
+ }else{
+  targetX=centerX;
+  targetY=centerY;
+  nextTargetTime=time+1500;
+ }
 }
 
 let frame=0;
@@ -312,7 +329,7 @@ function animate(time){
  const dx=targetX-centerX;
  const dy=targetY-centerY;
  const distance=Math.hypot(dx,dy)||1;
- const speed=2.0;
+ const speed=3.0;
  const desiredVX=(dx/distance)*speed;
  const desiredVY=(dy/distance)*speed;
  const steering=Math.min(1,delta*0.65);
