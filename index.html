@@ -44,6 +44,26 @@ html,body{
  image-rendering:pixelated;
 }
 
+
+
+/* Ön plan dekoru: işaretlenen sağ alt bölge balıkların önünde kalır. */
+#foregroundLayer{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:fill;
+ image-rendering:pixelated;
+ pointer-events:none;
+ z-index:5;
+ clip-path:polygon(
+  75.0% 54.4%, 78.2% 54.2%, 87.0% 57.0%, 88.4% 61.2%,
+  91.5% 60.0%, 94.2% 60.8%, 96.4% 65.0%, 97.0% 70.2%,
+  95.9% 74.8%, 92.5% 76.0%, 88.0% 75.8%, 81.0% 75.8%,
+  77.0% 75.2%, 74.6% 72.2%, 74.8% 66.0%
+ );
+}
+
 #fish,#fish2{
  position:absolute;
  width:4.2%;
@@ -198,6 +218,7 @@ html,body{
  <div id="tank">
 
   <img id="tankImage" alt="Akvaryum">
+  <img id="foregroundLayer" src="./akvaryum.png" alt="" aria-hidden="true">
 
   <div id="fish">
    <div id="fishSprite"></div>
