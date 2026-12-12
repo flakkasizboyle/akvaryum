@@ -260,6 +260,33 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
 
+ /* Soytarı balığında ilk 4 kare normal döngüde oynar.
+    5. (ağız açık) kare, her 10 saniyelik aralıkta rastgele 1 veya 2 kez gösterilir. */
+ const isClownfish=spriteElement===fish2Sprite;
+ let mouthWindow=-1,mouthEvents=[];
+ const mouthFrameDuration=360;
+
+ function scheduleMouthEvents(time){
+  const windowIndex=Math.floor(time/10000);
+  if(windowIndex===mouthWindow)return;
+  mouthWindow=windowIndex;
+  const eventCount=1+Math.floor(Math.random()*2);
+  mouthEvents=[];
+  for(let i=0;i<eventCount;i++){
+   mouthEvents.push(1000+Math.random()*8000);
+  }
+  mouthEvents.sort((a,b)=>a-b);
+  mouthEvents=mouthEvents.map(offset=>windowIndex*10000+offset);
+ }
+
+ function isMouthFrameActive(time){
+  if(!isClownfish)return false;
+  scheduleMouthEvents(time);
+  return mouthEvents.some(eventTime=>
+   time>=eventTime && time<eventTime+mouthFrameDuration
+  );
+ }
+
  function fitsAt(cx,cy){
   const rect=document.getElementById("tank").getBoundingClientRect();
   const halfW=(fishElement.offsetWidth/rect.width)*50;
@@ -293,13 +320,16 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  }
 
  function animate(time){
+  if(isClownfish)scheduleMouthEvents(time);
   if(time-lastFrame>=FRAME_INTERVAL){
-   frame=(frame+1)%frameCount;
-   const pos=frame*100/(frameCount-1);
-   if(spriteElement===fish2Sprite){
-    /* Eşit genişlikte hazırlanmış 5 kare arasında titreşimsiz geçiş. */
+   if(isClownfish){
+    /* Ağız açık 5. kare yalnızca rastgele tetiklenen kısa anlarda oynar.
+       Diğer zamanlarda ilk 4 kare kesintisiz döngü yapar. */
+    frame=isMouthFrameActive(time)?4:(frame+1)%4;
     spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
    }else{
+    frame=(frame+1)%frameCount;
+    const pos=frame*100/(frameCount-1);
     spriteElement.style.backgroundPosition=pos+"% 50%";
     spriteElement.style.setProperty("--frame-pos",pos+"%");
    }
