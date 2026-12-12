@@ -296,6 +296,9 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let centerX=startX,centerY=startY,vx=0,vy=0;
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
+ const isMoorishFish=spriteElement===fish3Sprite;
+ const moorishSequence=[0,1,2,3,4,3,2,1];
+ let moorishSequenceIndex=0;
 
  /* Soytarı balığında ilk 4 kare normal döngüde oynar.
     5. (ağız açık) kare, her 10 saniyelik aralıkta rastgele 1 veya 2 kez gösterilir. */
@@ -366,7 +369,12 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
     spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
-    frame=(frame+1)%frameCount;
+    if(isMoorishFish){
+     frame=moorishSequence[moorishSequenceIndex];
+     moorishSequenceIndex=(moorishSequenceIndex+1)%moorishSequence.length;
+    }else{
+     frame=(frame+1)%frameCount;
+    }
     const pos=frame*100/(frameCount-1);
     spriteElement.style.backgroundPosition=pos+"% 50%";
     spriteElement.style.setProperty("--frame-pos",pos+"%");
