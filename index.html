@@ -293,8 +293,13 @@ function createFishController(fishElement,spriteElement,startX,startY){
   if(time-lastFrame>=FRAME_INTERVAL){
    frame=(frame+1)%TOTAL_FRAMES;
    const pos=frame*100/(TOTAL_FRAMES-1);
-   spriteElement.style.backgroundPosition=pos+"% 50%";
-   spriteElement.style.setProperty("--frame-pos",pos+"%");
+   if(spriteElement===fish2Sprite){
+    /* Soytarı balığında kareleri tam piksel genişliğinde seç. */
+    spriteElement.style.backgroundPosition=(-frame*spriteElement.clientWidth)+"px 0px";
+   }else{
+    spriteElement.style.backgroundPosition=pos+"% 50%";
+    spriteElement.style.setProperty("--frame-pos",pos+"%");
+   }
    lastFrame=time;
   }
   if(!lastMoveTime){lastMoveTime=time;chooseTarget(time);}
