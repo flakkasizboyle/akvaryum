@@ -304,7 +304,7 @@ function pointInsidePolygon(px,py){
  return inside;
 }
 
-function createFishController(fishElement,spriteElement,startX,startY,frameCount=4){
+function createFishController(fishElement,spriteElement,startX,startY,frameCount=4,animateFrames=true){
  let centerX=startX,centerY=startY,vx=0,vy=0;
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
@@ -395,7 +395,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  function animate(time){
   if(isClownfish)scheduleMouthEvents(time);
   if(isMoorishFish)updateMoorishEvents(time);
-  if(time-lastFrame>=FRAME_INTERVAL){
+  if(animateFrames && time-lastFrame>=FRAME_INTERVAL){
    if(isClownfish){
     /* Ağız açık 5. kare yalnızca rastgele tetiklenen kısa anlarda oynar.
        Diğer zamanlarda ilk 4 kare kesintisiz döngü yapar. */
@@ -456,6 +456,9 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 createFishController(fish,fishSprite,35,49,4);
 createFishController(fish2,fish2Sprite,68,58,5);
 createFishController(fish3,fish3Sprite,48,65,5);
+/* Dory de diğer balıklar gibi akvaryum sınırları içinde yüzer.
+   Kare animasyonu kendi zamanlayıcısında kalır. */
+createFishController(fish4,fish4Sprite,77,48,5,false);
 
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
@@ -531,8 +534,7 @@ moorishImage.onerror=()=>{
 };
 moorishImage.src=images.moorish;
 
-/* DORY / MAVİ CERRAH BALIĞI: 5 KAREYİ KULLANICININ KOORDİNATLARIYLA KIRP.
-   Balığın gövdesi akvaryumda sabit kalır; yalnızca sprite kareleri değişir. */
+/* DORY / MAVİ CERRAH BALIĞI: 5 KAREYİ KULLANICININ KOORDİNATLARIYLA KIRP. */
 const doryImage=new Image();
 doryImage.onload=()=>{
  const crops=[
@@ -565,8 +567,7 @@ doryImage.onerror=()=>{
 };
 doryImage.src=images.dory;
 
-/* Dory sabit konumda kalır. İlk dört kare yüzgeç animasyonu,
-   beşinci kare ise kısa ve seyrek ağız açma anıdır. */
+/* Dory'nin yüzgeç ve ağız animasyonu. Konum hareketi ortak balık kontrolcüsündedir. */
 function startDoryAnimation(){
  const sequence=[0,1,2,3,2,1];
  let sequenceIndex=0;
