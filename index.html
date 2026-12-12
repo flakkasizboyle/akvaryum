@@ -72,6 +72,31 @@ html,body{
 }
 
 /* Balığın yalnızca siluetine uygulanan su altı ışık kırılması */
+
+/* Soytarı balığına da Japon balığındaki su altı ışık kırılması uygulanır. */
+#fish2Sprite::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ background:
+  linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),
+  repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),
+  radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);
+ background-size:190% 190%,220% 220%,160% 160%;
+ mix-blend-mode:screen;
+ opacity:.48;
+ animation:underwaterCaustics 5.5s ease-in-out infinite alternate;
+ -webkit-mask-image:var(--clown-mask);
+ mask-image:var(--clown-mask);
+ -webkit-mask-size:500% 100%;
+ mask-size:500% 100%;
+ -webkit-mask-position:var(--clown-frame-pos,0%) 0%;
+ mask-position:var(--clown-frame-pos,0%) 0%;
+ -webkit-mask-repeat:no-repeat;
+ mask-repeat:no-repeat;
+}
+
 #fishSprite::after{
  content:"";
  position:absolute;
@@ -327,6 +352,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
        Diğer zamanlarda ilk 4 kare kesintisiz döngü yapar. */
     frame=isMouthFrameActive(time)?4:(frame+1)%4;
     spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
+    spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
     frame=(frame+1)%frameCount;
     const pos=frame*100/(frameCount-1);
@@ -388,7 +414,10 @@ clownfishImage.onload=()=>{
   ctx.drawImage(clownfishImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
  });
  fish2.style.aspectRatio="1 / 1";
- fish2Sprite.style.backgroundImage='url("'+sheet.toDataURL("image/png")+'")';
+ const sheetUrl=sheet.toDataURL("image/png");
+ fish2Sprite.style.backgroundImage='url("'+sheetUrl+'")';
+ fish2Sprite.style.setProperty("--clown-mask",'url("'+sheetUrl+'")');
+ fish2Sprite.style.setProperty("--clown-frame-pos","0%");
  fish2Sprite.style.backgroundSize="500% 100%";
  fish2Sprite.style.backgroundRepeat="no-repeat";
  fish2Sprite.style.backgroundPosition="0% 0%";
