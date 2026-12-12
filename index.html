@@ -498,36 +498,20 @@ clownfishImage.onerror=()=>{
 };
 clownfishImage.src=images.clownfish;
 
-/* MOORISH IDOL: KULLANICININ YENİ VERDİĞİ 5 KARE KOORDİNATLARIYLA KIRPMA */
+/* MOORISH IDOL: HAZIR 5 KARELİK SPRITESHEET */
 const moorishImage=new Image();
 moorishImage.onload=()=>{
- /* Her karede balığın gövdesi sola doğru kaydığı için,
-    kırpma pencereleri ayrı ayrı yatay hizalandı. */
- const crops=[
-  {x:2,y:171,w:298,h:298},
-  {x:296,y:171,w:298,h:298},
-  {x:589,y:171,w:298,h:298},
-  {x:882,y:171,w:298,h:298},
-  {x:1175,y:171,w:298,h:298}
- ];
- const frameSize=298;
- const sheet=document.createElement("canvas");
- sheet.width=frameSize*5;
- sheet.height=frameSize;
- const ctx=sheet.getContext("2d");
- ctx.clearRect(0,0,sheet.width,sheet.height);
- ctx.imageSmoothingEnabled=true;
- crops.forEach((crop,i)=>{
-  ctx.drawImage(moorishImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
- });
- const sheetUrl=sheet.toDataURL("image/png");
+ /* moorish.png beş eşit kareden oluşan, önceden hizalanmış spritesheet.
+    Yeniden kırpma veya kareleri yeniden ölçekleme yapılmaz. */
+ const frameWidth=moorishImage.naturalWidth/5;
+ const frameHeight=moorishImage.naturalHeight;
  fish3.style.width="5.2%";
- fish3.style.aspectRatio="1 / 1";
- fish3Sprite.style.backgroundImage='url("'+sheetUrl+'")';
+ fish3.style.aspectRatio=frameWidth+" / "+frameHeight;
+ fish3Sprite.style.backgroundImage='url("'+images.moorish+'")';
  fish3Sprite.style.backgroundSize="500% 100%";
  fish3Sprite.style.backgroundRepeat="no-repeat";
  fish3Sprite.style.backgroundPosition="0% 50%";
- message.textContent="Moorish Idol balığı akvaryuma eklendi!";
+ message.textContent="Moorish Idol balığının yeni 5 karelik animasyonu yüklendi!";
 };
 moorishImage.onerror=()=>{
  message.textContent="Moorish Idol görseli yüklenemedi. moorish.png dosyasını kontrol et.";
