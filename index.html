@@ -498,12 +498,14 @@ clownfishImage.src=images.clownfish;
 /* MOORISH IDOL: KULLANICININ YENİ VERDİĞİ 5 KARE KOORDİNATLARIYLA KIRPMA */
 const moorishImage=new Image();
 moorishImage.onload=()=>{
+ /* Her karede balığın gövdesi sola doğru kaydığı için,
+    kırpma pencereleri ayrı ayrı yatay hizalandı. */
  const crops=[
   {x:2,y:171,w:298,h:298},
-  {x:300,y:171,w:298,h:298},
-  {x:598,y:171,w:298,h:298},
-  {x:896,y:171,w:298,h:298},
-  {x:1194,y:171,w:298,h:298}
+  {x:296,y:171,w:298,h:298},
+  {x:589,y:171,w:298,h:298},
+  {x:882,y:171,w:298,h:298},
+  {x:1175,y:171,w:298,h:298}
  ];
  const frameSize=298;
  const sheet=document.createElement("canvas");
