@@ -223,22 +223,64 @@ spriteSheet.onerror=()=>{
 
 spriteSheet.src=images.fish;
 
-/* BALIK HAREKETİ: YAVAŞ VE RASTGELE HER YÖNE DOLAŞMA */
+/* BALIK HAREKETİ: TANIMLANAN AKVARYUM POLİGONU İÇİNDE DOLAŞMA */
 
-let x=20;
-let y=45;
+/* Koordinatlar 1672x941 kaynak görselinden yüzdeye çevrilmiştir.
+   Tank görseli ekrana tam yayıldığı için yüzde koordinatları doğrudan kullanılır. */
+const aquariumBoundary=[
+ {x:3.1818,y:27.2976},
+ {x:95.4982,y:28.1254},
+ {x:95.1872,y:79.8587},
+ {x:3.7255,y:78.4793},
+ {x:3.1047,y:28.2635}
+];
 
+let centerX=50;
+let centerY=52;
 let vx=0;
 let vy=0;
-let targetX=65;
-let targetY=30;
+let targetX=centerX;
+let targetY=centerY;
 let nextTargetTime=0;
 let lastMoveTime=0;
 
+function pointInsidePolygon(px,py){
+ let inside=false;
+ for(let i=0,j=aquariumBoundary.length-1;i<aquariumBoundary.length;j=i++){
+  const a=aquariumBoundary[i],b=aquariumBoundary[j];
+  const crosses=((a.y>py)!==(b.y>py)) &&
+   (px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x);
+  if(crosses) inside=!inside;
+ }
+ return inside;
+}
+
+/* Balığın yalnızca merkezi değil, dört köşesi de sınır içinde kalmalı. */
+function fishFitsAt(cx,cy){
+ const tankRect=document.getElementById("tank").getBoundingClientRect();
+ const halfW=(fish.offsetWidth/tankRect.width)*50;
+ const halfH=(fish.offsetHeight/tankRect.height)*50;
+ return pointInsidePolygon(cx-halfW,cy-halfH) &&
+        pointInsidePolygon(cx+halfW,cy-halfH) &&
+        pointInsidePolygon(cx-halfW,cy+halfH) &&
+        pointInsidePolygon(cx+halfW,cy+halfH);
+}
+
 function chooseNewTarget(time){
- targetX=8+Math.random()*84;
- targetY=10+Math.random()*72;
- nextTargetTime=time+3500+Math.random()*3500;
+ for(let attempt=0;attempt<500;attempt++){
+  const px=4+Math.random()*92;
+  const py=29+Math.random()*49;
+  if(fishFitsAt(px,py)){
+   targetX=px;
+   targetY=py;
+   nextTargetTime=time+3500+Math.random()*3500;
+   return;
+  }
+ }
+ /* Güvenli bir hedef bulunamazsa mevcut konum korunur. */
+ targetX=centerX;
+ targetY=centerY;
+ nextTargetTime=time+1500;
 }
 
 let frame=0;
@@ -248,56 +290,55 @@ function animate(time){
 
  if(time-lastFrame>=FRAME_INTERVAL){
   frame=(frame+1)%TOTAL_FRAMES;
-
   const framePosition=frame*100/(TOTAL_FRAMES-1);
-
-  fishSprite.style.backgroundPosition=
-   framePosition+"% 50%";
+  fishSprite.style.backgroundPosition=framePosition+"% 50%";
   fishSprite.style.setProperty("--frame-pos",framePosition+"%");
-
   lastFrame=time;
  }
 
  if(!lastMoveTime){
   lastMoveTime=time;
+  /* İlk konumu da balığın tamamı sınır içinde kalacak şekilde seç. */
   chooseNewTarget(time);
  }
 
  const delta=Math.min((time-lastMoveTime)/1000,0.05);
  lastMoveTime=time;
 
- if(time>=nextTargetTime ||
-    Math.hypot(targetX-x,targetY-y)<5){
+ if(time>=nextTargetTime || Math.hypot(targetX-centerX,targetY-centerY)<1.2){
   chooseNewTarget(time);
  }
 
- /* Hedefe doğru yumuşakça yönel; ani dönüş yapma. */
- const dx=targetX-x;
- const dy=targetY-y;
+ const dx=targetX-centerX;
+ const dy=targetY-centerY;
  const distance=Math.hypot(dx,dy)||1;
  const speed=2.0;
-
  const desiredVX=(dx/distance)*speed;
  const desiredVY=(dy/distance)*speed;
-
- const steering= Math.min(1,delta*0.65);
+ const steering=Math.min(1,delta*0.65);
  vx+=(desiredVX-vx)*steering;
  vy+=(desiredVY-vy)*steering;
 
- x+=vx*delta;
- y+=vy*delta;
+ const oldX=centerX,oldY=centerY;
+ centerX+=vx*delta;
+ centerY+=vy*delta;
 
- /* Akvaryum sınırlarına yaklaşınca içeride kalacak şekilde yön değiştir. */
- if(x<3){x=3;vx=Math.abs(vx);}
- if(x>92){x=92;vx=-Math.abs(vx);}
- if(y<7){y=7;vy=Math.abs(vy);}
- if(y>84){y=84;vy=-Math.abs(vy);}
+ /* Her karede sınır kontrolü; taşma olursa son güvenli konuma dön ve yeni hedef seç. */
+ if(!fishFitsAt(centerX,centerY)){
+  centerX=oldX;
+  centerY=oldY;
+  vx=0;
+  vy=0;
+  chooseNewTarget(time);
+ }
 
- fish.style.left=x+"%";
- fish.style.top=y+"%";
+ const tankRect=document.getElementById("tank").getBoundingClientRect();
+ const halfW=(fish.offsetWidth/tankRect.width)*50;
+ const halfH=(fish.offsetHeight/tankRect.height)*50;
+ fish.style.left=(centerX-halfW)+"%";
+ fish.style.top=(centerY-halfH)+"%";
 
- /* Balık dik durur; yalnızca sağa/sola bakışı değişir.
-    Gövdesi hiçbir zaman 180 derece döndürülmez. */
+ /* Balık dik durur; yalnızca sağa/sola bakışı değişir. */
  fishSprite.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
 
  requestAnimationFrame(animate);
