@@ -236,7 +236,7 @@ const images={
  fish:"./Gemini_Generated_Image%20(6).png",
  clownfish:"./yenisoytari.png",
  moorish:"./moorish.png",
- dory:"./dorry.png"
+ dory:"./dory.png"
 };
 
 const TOTAL_FRAMES=4;
@@ -534,36 +534,24 @@ moorishImage.onerror=()=>{
 };
 moorishImage.src=images.moorish;
 
-/* DORY / MAVİ CERRAH BALIĞI: 5 KAREYİ KULLANICININ KOORDİNATLARIYLA KIRP. */
+/* DORY / MAVİ CERRAH BALIĞI: HAZIR 5 KARELİK SPRITESHEET */
 const doryImage=new Image();
 doryImage.onload=()=>{
- const crops=[
-  {x:2,y:171,w:298,h:298},
-  {x:300,y:171,w:298,h:298},
-  {x:598,y:171,w:298,h:298},
-  {x:896,y:171,w:298,h:298},
-  {x:1194,y:171,w:298,h:298}
- ];
- const frameSize=298;
- const sheet=document.createElement("canvas");
- sheet.width=frameSize*5;
- sheet.height=frameSize;
- const ctx=sheet.getContext("2d");
- ctx.clearRect(0,0,sheet.width,sheet.height);
- ctx.imageSmoothingEnabled=true;
- crops.forEach((crop,i)=>{
-  ctx.drawImage(doryImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
- });
- const sheetUrl=sheet.toDataURL("image/png");
- fish4Sprite.style.backgroundImage='url("'+sheetUrl+'")';
+ /* dory.png zaten kesilmiş ve hizalanmış 5 karelik spritesheet.
+    Tekrar kırpma yapılmaz; beş eşit hücre doğrudan oynatılır. */
+ const frameWidth=doryImage.naturalWidth/5;
+ const frameHeight=doryImage.naturalHeight;
+ fish4.style.width="5.2%";
+ fish4.style.aspectRatio=frameWidth+" / "+frameHeight;
+ fish4Sprite.style.backgroundImage='url("'+images.dory+'")';
  fish4Sprite.style.backgroundSize="500% 100%";
  fish4Sprite.style.backgroundRepeat="no-repeat";
  fish4Sprite.style.backgroundPosition="0% 50%";
- message.textContent="Dory akvaryuma eklendi!";
+ message.textContent="Dory'nin yeni 5 karelik animasyonu yüklendi!";
  startDoryAnimation();
 };
 doryImage.onerror=()=>{
- message.textContent="Dory görseli yüklenemedi. dorry.png dosyasını kontrol et.";
+ message.textContent="Dory görseli yüklenemedi. dory.png dosyasını kontrol et.";
 };
 doryImage.src=images.dory;
 
