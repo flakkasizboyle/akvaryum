@@ -149,9 +149,9 @@ html,body{
 /* İki karelik pixel-art yem spritesheet'i */
 .food-pellet{
  position:absolute;
- width:3.8%;
- min-width:22px;
- max-width:40px;
+ width:4.8%;
+ min-width:28px;
+ max-width:50px;
  aspect-ratio:1;
  z-index:5;
  pointer-events:none;
@@ -466,7 +466,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  }
 
  let currentTankRect=null,currentHalfW=0,currentHalfH=0;
- const FOOD_ATTRACTION_RADIUS=20;
+ const FOOD_ATTRACTION_RADIUS=40;
  let targetFood=null,chasingFood=false,lastSeenFoodCount=0,nextFoodScanTime=0;
  let eatingPellet=null;
  function chooseTarget(time){
