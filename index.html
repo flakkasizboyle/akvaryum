@@ -439,7 +439,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
    const distance=Math.hypot(targetX-centerX,targetY-centerY);
    nextTargetTime=time+(distance/3.0)*1000+1500;
   }else{targetX=centerX;targetY=centerY;nextTargetTime=time+1500;}
-
+ }
 
  function update(time,rect){
   if(rect.width!==measuredTankWidth || rect.height!==measuredTankHeight){
@@ -508,7 +508,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   for(let i=foodPellets.length-1;i>=0;i--){
    const pellet=foodPellets[i];
    if(feedingSession&&totalFoodEaten<MAX_TOTAL_FOOD&&pellet.state==="falling"&&
-      Math.hypot(pellet.x-centerX,pellet.y-centerY)<1.35){
+      Math.hypot(pellet.x-centerX,pellet.y-centerY)<2.35){
     const dirX=pellet.x-centerX,dirY=pellet.y-centerY;
     const len=Math.hypot(dirX,dirY)||1;
     lungeDirectionX=dirX/len;lungeDirectionY=dirY/len;
