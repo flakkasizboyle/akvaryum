@@ -357,6 +357,7 @@ html,body{
     <span id="cleanerLabel">SİLECEĞİ AL</span>
    </button>
    <button id="algaeReset" type="button">YOSUNU SIFIRLA</button>
+   <button id="algaeVisibility" type="button" aria-pressed="true">KATMANI KAPAT</button>
   </div>
   <div id="squeegeeCursor" aria-hidden="true">
    <span class="cursorBlade"></span><span class="cursorHandle"></span>
@@ -397,6 +398,7 @@ const message=document.getElementById("message");
  const toggle=document.getElementById("cleanerToggle");
  const label=document.getElementById("cleanerLabel");
  const reset=document.getElementById("algaeReset");
+ const visibility=document.getElementById("algaeVisibility");
  const cursor=document.getElementById("squeegeeCursor");
  let cleaning=false;
  let drawing=false;
@@ -472,7 +474,18 @@ const message=document.getElementById("message");
   if(!algaeLoaded)return;
   paintAlgae();
   setCleaningMode(false);
+  canvas.style.visibility="visible";
+  visibility.textContent="KATMANI KAPAT";
+  visibility.setAttribute("aria-pressed","true");
   message.textContent="Yosun tabakası yeniden oluşturuldu.";
+ });
+ visibility.addEventListener("click",()=>{
+  const visible=canvas.style.visibility!=="hidden";
+  canvas.style.visibility=visible?"hidden":"visible";
+  visibility.textContent=visible?"KATMANI AÇ":"KATMANI KAPAT";
+  visibility.setAttribute("aria-pressed",String(!visible));
+  if(visible)setCleaningMode(false);
+  message.textContent=visible?"Yosun katmanı gizlendi.":"Yosun katmanı yeniden gösteriliyor.";
  });
 
  canvas.addEventListener("pointerdown",event=>{
@@ -518,9 +531,7 @@ const message=document.getElementById("message");
  algaeImage.src="./akvaryum_yosun_katmani.png";
 
  window.addEventListener("resize",()=>{
-  const wasLoaded=algaeLoaded;
   sizeCanvas();
-  if(wasLoaded)paintAlgae();
  });
 })();
 
