@@ -120,8 +120,82 @@ html,body{
  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
 }
 
+@keyframes underwaterCaustics{
+ 0%{background-position:0% 0%,20% 10%,80% 20%;opacity:.30}
+ 100%{background-position:100% 100%,90% 85%,10% 75%;opacity:.58}
 }
 
+/* İki karelik pixel-art yem spritesheet'i */
+.food-pellet{
+ position:absolute;
+ width:4.8%;
+ min-width:28px;
+ max-width:50px;
+ aspect-ratio:1;
+ z-index:5;
+ pointer-events:none;
+ background-image:url("./yem.png");
+ background-size:200% 100%;
+ background-position:0% 50%;
+ background-repeat:no-repeat;
+ image-rendering:pixelated;
+ will-change:left,top;
+}
+
+#waterTint{
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ z-index:4;
+ background:rgba(35,130,155,.055);
+}
+
+#message{
+ position:absolute;
+ bottom:10px;
+ left:10px;
+ right:10px;
+ color:white;
+ text-align:center;
+ font-size:12px;
+ text-shadow:1px 2px 4px #000;
+ z-index:8;
+ pointer-events:none;
+}
+
+#controls{
+ position:absolute;
+ top:10px;
+ left:10px;
+ right:10px;
+ display:flex;
+ justify-content:space-between;
+ z-index:10;
+ pointer-events:none;
+}
+
+#controls button{
+ pointer-events:auto;
+ padding:10px 13px;
+ border:1px solid #ffffff55;
+ border-radius:7px;
+ background:#173744dd;
+ color:white;
+ font-family:monospace;
+ font-size:12px;
+}
+
+@media (orientation:portrait){
+ #game{
+  width:100dvh;
+  height:100vw;
+  left:50%;
+  top:50%;
+  right:auto;
+  bottom:auto;
+  transform:translate(-50%,-50%) rotate(90deg);
+ }
+}
 
 </style>
 </head>
