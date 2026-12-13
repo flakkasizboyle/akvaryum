@@ -525,7 +525,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(!lastMoveTime){lastMoveTime=time;chooseTarget(time);}
   const delta=Math.min((time-lastMoveTime)/1000,0.05);
   lastMoveTime=time;
-  if(time>=nextTargetTime || Math.hypot(targetX-centerX,targetY-centerY)<1.2) chooseTarget(time);
+  if(foodPellets.length || time>=nextTargetTime || Math.hypot(targetX-centerX,targetY-centerY)<1.2) chooseTarget(time);
 
   /* Balık yeme yeterince yaklaşınca yem kaybolur. */
   for(let i=foodPellets.length-1;i>=0;i--){
