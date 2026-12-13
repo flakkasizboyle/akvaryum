@@ -284,11 +284,10 @@ const tankElement=document.getElementById("tank");
 const feedButton=document.getElementById("feedButton");
 let lastFoodUpdate=0;
 let feedingSession=false;
-let totalFoodEaten=0;
-const MAX_TOTAL_FOOD=5;
+let satiatedFishCount=0;
+const MAX_FOOD_PER_FISH=5;
 
 function scatterFood(){
- if(!feedingSession)totalFoodEaten=0;
  feedingSession=true;
  const count=10+Math.floor(Math.random()*6);
  for(let i=0;i<count;i++){
@@ -320,7 +319,7 @@ function updateFood(time){
   pellet.el.style.opacity=fade.toFixed(2);
   if(pellet.y>=78||fade<=0.02){pellet.el.remove();foodPellets.splice(i,1);}
  }
- if(feedingSession&&foodPellets.length===0&&totalFoodEaten<MAX_TOTAL_FOOD){
+ if(feedingSession&&foodPellets.length===0){
   feedingSession=false;
   message.textContent="Yemler bitti. Balıklar yüzmeye devam ediyor.";
   feedButton.textContent="YEM AT";
@@ -406,9 +405,11 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  }
  let targetFood=null,chasingFood=false,lastSeenFoodCount=0,nextFoodScanTime=0;
  let lungeUntil=0,lungeDirectionX=0,lungeDirectionY=0;
- const isSatiated=()=>totalFoodEaten>=MAX_TOTAL_FOOD;
+ let fishFoodEaten=0;
+ let hasBecomeSatiated=false;
+ const isSatiated=()=>fishFoodEaten>=MAX_FOOD_PER_FISH;
  function chooseTarget(time){
-  if(feedingSession && totalFoodEaten<MAX_TOTAL_FOOD){
+  if(feedingSession && !isSatiated()){
    if(targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
     targetX=targetFood.x;targetY=targetFood.y;chasingFood=true;nextTargetTime=time+120;return;
    }
@@ -483,7 +484,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(!lastMoveTime){lastMoveTime=time;chooseTarget(time);}
   const delta=Math.min((time-lastMoveTime)/1000,0.05);
   lastMoveTime=time;
-  if(feedingSession&&totalFoodEaten<MAX_TOTAL_FOOD&&
+  if(feedingSession&&!isSatiated()&&
      (!targetFood||!foodPellets.includes(targetFood)||targetFood.state!=="falling")){
    chooseTarget(time);
   }
@@ -504,16 +505,18 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Yem tanesine ulaşınca tüket, kısa ileri hamle yap ve yenisini seç. */
   for(let i=foodPellets.length-1;i>=0;i--){
    const pellet=foodPellets[i];
-   if(feedingSession&&totalFoodEaten<MAX_TOTAL_FOOD&&pellet.state==="falling"&&
+   if(feedingSession&&!isSatiated()&&pellet.state==="falling"&&
       Math.hypot(pellet.x-centerX,pellet.y-centerY)<2.35){
     const dirX=pellet.x-centerX,dirY=pellet.y-centerY;
     const len=Math.hypot(dirX,dirY)||1;
     lungeDirectionX=dirX/len;lungeDirectionY=dirY/len;
     lungeUntil=time+170;
     pellet.state="eaten";pellet.el.remove();foodPellets.splice(i,1);
-    totalFoodEaten++;targetFood=null;chasingFood=false;
-    if(totalFoodEaten>=MAX_TOTAL_FOOD){
-     feedingSession=false;message.textContent="Balıklar karınlarını doyurdu!";feedButton.textContent="YEM AT";
+    fishFoodEaten++;targetFood=null;chasingFood=false;
+    if(isSatiated()){
+     if(!hasBecomeSatiated){hasBecomeSatiated=true;satiatedFishCount++;}
+     message.textContent="Bir balık doydu! ("+fishFoodEaten+"/"+MAX_FOOD_PER_FISH+")";
+     if(satiatedFishCount>=3){feedingSession=false;message.textContent="Bütün balıklar karınlarını doyurdu! Artık yemlere tepki vermeyecekler.";}
     }else{chooseTarget(time);}
     break;
    }
