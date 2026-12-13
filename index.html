@@ -47,7 +47,7 @@ html,body{
 
 
 
-#fish,#fish2,#fish3,#fish4{
+#fish2,#fish3,#fish4{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -59,15 +59,17 @@ html,body{
  transform-origin:center center;
 }
 
-/* Soytarı, Moorish Idol ve Dory kare sprite kullanır. */
+/* Balık boyutları akvaryumda birbirlerine göre ölçeklenir. */
 #fish2,#fish3,#fish4{aspect-ratio:1 / 1;}
+#fish2{width:3%;}
+#fish3{width:5.8%;}
 #fish4{
  width:5.2%;
  left:77%;
  top:48%;
 }
 
-#fishSprite,#fish2Sprite,#fish3Sprite,#fish4Sprite{
+#fish2Sprite,#fish3Sprite,#fish4Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -236,12 +238,7 @@ html,body{
  <div id="tank">
 
   <img id="tankImage" alt="Akvaryum">
-
-  <div id="fish">
-   <div id="fishSprite"></div>
-  </div>
-
-  <div id="fish2">
+<div id="fish2">
    <div id="fish2Sprite"></div>
   </div>
 
@@ -263,18 +260,13 @@ html,body{
 <script>
 const images={
  tank:"./akvaryum.png",
- fish:"./Gemini_Generated_Image%20(6).png",
  clownfish:"./yenisoytari.png",
  moorish:"./moorish.png",
  dory:"./dory.png"
 };
-
-const TOTAL_FRAMES=4;
 const FRAME_INTERVAL=120;
 
 const tankImage=document.getElementById("tankImage");
-const fish=document.getElementById("fish");
-const fishSprite=document.getElementById("fishSprite");
 const fish2=document.getElementById("fish2");
 const fish2Sprite=document.getElementById("fish2Sprite");
 const fish3=document.getElementById("fish3");
@@ -296,23 +288,6 @@ tankImage.onerror=()=>{
 };
 
 tankImage.src="./aquarium_animation.gif";
-
-/* 4 KARELİ BALIK ANİMASYONU */
-
-const spriteSheet=new Image();
-
-spriteSheet.onload=()=>{
- fishSprite.style.backgroundImage=`url("${images.fish}")`;
- fishSprite.style.backgroundSize=`${TOTAL_FRAMES*100}% 100%`;
- fishSprite.style.backgroundRepeat="no-repeat";
- message.textContent="Balığın yüzmesini izle!";
-};
-
-spriteSheet.onerror=()=>{
- message.textContent="Balık görseli yüklenemedi.";
-};
-
-spriteSheet.src=images.fish;
 
 /* BALIKLARIN ORTAK SINIRLAR İÇİNDE BAĞIMSIZ HAREKETİ */
 const aquariumBoundary=[
@@ -637,7 +612,6 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 }
 
 const fishControllers=[
- createFishController(fish,fishSprite,35,49,4),
  createFishController(fish2,fish2Sprite,68,58,5),
  createFishController(fish3,fish3Sprite,48,65,5)
 ];
@@ -677,7 +651,8 @@ clownfishImage.onload=()=>{
  crops.forEach((crop,i)=>{
   ctx.drawImage(clownfishImage,crop.x,crop.y,crop.w,crop.h,i*frameSize,0,frameSize,frameSize);
  });
- fish2.style.aspectRatio="1 / 1";
+ fish2.style.width="3%";
+  fish2.style.aspectRatio="1 / 1";
  const sheetUrl=sheet.toDataURL("image/png");
  fish2Sprite.style.backgroundImage='url("'+sheetUrl+'")';
  fish2Sprite.style.setProperty("--clown-mask",'url("'+sheetUrl+'")');
@@ -699,7 +674,7 @@ moorishImage.onload=()=>{
     Yeniden kırpma veya kareleri yeniden ölçekleme yapılmaz. */
  const frameWidth=moorishImage.naturalWidth/5;
  const frameHeight=moorishImage.naturalHeight;
- fish3.style.width="5.2%";
+ fish3.style.width="5.8%";
  fish3.style.aspectRatio=frameWidth+" / "+frameHeight;
  fish3Sprite.style.backgroundImage='url("'+images.moorish+'")';
  fish3Sprite.style.setProperty("--fish-mask",'url("'+images.moorish+'")');
