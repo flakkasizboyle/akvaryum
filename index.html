@@ -417,7 +417,18 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  }
 
  let currentTankRect=null,currentHalfW=0,currentHalfH=0;
+ let measuredTankWidth=0,measuredTankHeight=0;
  const FOOD_ATTRACTION_RADIUS=40;
+
+ /* Boyutları yalnızca akvaryum yeniden boyutlandığında ölç; her karede layout okuma yapma. */
+ fishElement.style.left="0";
+ fishElement.style.top="0";
+ function placeFish(rect,yOffsetPx=0){
+  const xPx=(centerX-currentHalfW)/100*rect.width;
+  const yPx=(centerY-currentHalfH)/100*rect.height+yOffsetPx;
+  const facing=vx< -0.08?"-1":"1";
+  fishElement.style.transform="translate3d("+xPx.toFixed(2)+"px,"+yPx.toFixed(2)+"px,0) scaleX("+facing+")";
+ }
  let targetFood=null,chasingFood=false,lastSeenFoodCount=0,nextFoodScanTime=0;
  let eatingPellet=null;
  function chooseTarget(time){
@@ -470,9 +481,13 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  }
 
  function update(time,rect){
-  const halfW=(fishElement.offsetWidth/rect.width)*50;
-  const halfH=(fishElement.offsetHeight/rect.height)*50;
-  currentTankRect=rect;currentHalfW=halfW;currentHalfH=halfH;
+  if(rect.width!==measuredTankWidth || rect.height!==measuredTankHeight){
+   measuredTankWidth=rect.width;measuredTankHeight=rect.height;
+   currentHalfW=(fishElement.offsetWidth/rect.width)*50;
+   currentHalfH=(fishElement.offsetHeight/rect.height)*50;
+  }
+  const halfW=currentHalfW,halfH=currentHalfH;
+  currentTankRect=rect;
   if(isClownfish)scheduleMouthEvents(time);
   if(isMoorishFish)updateMoorishEvents(time);
   if(animateFrames && time-lastFrame>=FRAME_INTERVAL){
@@ -534,8 +549,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(eatingPellet){
    if(time<eatingPellet.eatStarted+500){
     const wobblePx=Math.sin((time-eatingPellet.eatStarted)*0.075)*2.5;
-    fishElement.style.left=(centerX-halfW)+"%";
-    fishElement.style.top=(centerY-halfH+wobblePx/rect.height*100)+"%";
+    placeFish(rect,wobblePx);
     return;
    }
    eatingPellet.state="breaking";
@@ -557,8 +571,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     targetFood=pellet;
     chasingFood=false;
     vx=0;vy=0;
-    fishElement.style.left=(centerX-halfW)+"%";
-    fishElement.style.top=(centerY-halfH)+"%";
+    placeFish(rect);
     break;
    }
   }
@@ -573,8 +586,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(!fitsAt(centerX,centerY,rect,halfW,halfH)){
    centerX=oldX;centerY=oldY;vx=0;vy=0;chooseTarget(time);
   }
-  fishElement.style.left=(centerX-halfW)+"%";
-  fishElement.style.top=(centerY-halfH)+"%";
+  placeFish(rect);
   /* Balığın burnu gerçek hareket yönüne döner.
      Dikey harekette tamamen dikleşmesini önlemek için açı ±70° ile sınırlıdır.
      Açı yumuşakça takip edilir; sağ-sol dönüşü de kapsayıcıda geçişlidir. */
@@ -582,7 +594,6 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const angleBlend=Math.min(1,delta*2.8);
   currentAngle+=(desiredAngle-currentAngle)*angleBlend;
   spriteElement.style.transform="rotate("+currentAngle.toFixed(2)+"deg)";
-  fishElement.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
  }
  return update;
 }
@@ -596,10 +607,17 @@ const fishControllers=[
 fishControllers.push(createFishController(fish4,fish4Sprite,77,48,5,false));
 
 /* Dört balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
+let cachedTankRect=tankElement.getBoundingClientRect();
+function refreshTankRect(){
+ cachedTankRect=tankElement.getBoundingClientRect();
+}
+window.addEventListener("resize",refreshTankRect,{passive:true});
+window.addEventListener("orientationchange",refreshTankRect,{passive:true});
+
+/* Balıkların konumu her karede left/top yerine GPU dostu transform ile taşınır. */
 function animateAllFish(time){
  updateFood(time);
- const tankRect=document.getElementById("tank").getBoundingClientRect();
- fishControllers.forEach(update=>update(time,tankRect));
+ fishControllers.forEach(update=>update(time,cachedTankRect));
  requestAnimationFrame(animateAllFish);
 }
 requestAnimationFrame(animateAllFish);
