@@ -424,6 +424,23 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
    }
   }
   targetFood=null;chasingFood=false;
+  let best=null,bestDistance=0;
+  for(let attempt=0;attempt<1200;attempt++){
+   const px=3.5+Math.random()*93,py=28+Math.random()*52;
+   if(!fitsAt(px,py,currentTankRect,currentHalfW,currentHalfH))continue;
+   const d=Math.hypot(px-centerX,py-centerY);
+   if(d>bestDistance){bestDistance=d;best={x:px,y:py};}
+   if(d>=27)break;
+  }
+  if(best&&bestDistance>=18){
+   targetX=best.x;targetY=best.y;
+   const distance=Math.hypot(targetX-centerX,targetY-centerY);
+   nextTargetTime=time+(distance/1.8)*1000+1200+Math.random()*1200;
+  }else if(best){
+   targetX=best.x;targetY=best.y;
+   const distance=Math.hypot(targetX-centerX,targetY-centerY);
+   nextTargetTime=time+(distance/1.8)*1000+1500;
+  }else{targetX=centerX;targetY=centerY;nextTargetTime=time+1500;}
  }
 
  function update(time,rect){
@@ -471,16 +488,6 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(!lastMoveTime){lastMoveTime=time;chooseTarget(time);}
   const delta=Math.min((time-lastMoveTime)/1000,0.05);
   lastMoveTime=time;
-  /* 1.4 saniye ilerleyemeyen balık yeni hedef seçerek takılmadan çıkar. */
-  if(!progressCheckTime){progressCheckTime=time;progressX=centerX;progressY=centerY;}
-  if(time-progressCheckTime>=1400){
-   const progress=Math.hypot(centerX-progressX,centerY-progressY);
-   if(progress<0.22 && Math.hypot(targetX-centerX,targetY-centerY)>3){
-    if(targetFood){ignoredFood.add(targetFood);targetFood=null;}
-    chasingFood=false;vx=0;vy=0;chooseTarget(time);nextTargetTime=time+700;
-   }
-   progressX=centerX;progressY=centerY;progressCheckTime=time;
-  }
   if(feedingSession&&!isSatiated()&&
      (!targetFood||!foodPellets.includes(targetFood)||targetFood.state!=="falling"||targetFood.y>=FOOD_IGNORE_BELOW)){
    chooseTarget(time);
@@ -542,7 +549,6 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   centerX+=vx*delta;centerY+=vy*delta;
   if(!fitsAt(centerX,centerY,rect,halfW,halfH)){
    centerX=oldX;centerY=oldY;vx=0;vy=0;
-   if(targetFood){ignoredFood.add(targetFood);targetFood=null;chasingFood=false;}
    chooseTarget(time);
   }
   placeFish(rect);
