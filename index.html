@@ -297,7 +297,7 @@ function scatterFood(){
  for(let i=0;i<count;i++){
   const el=document.createElement("div");
   el.className="food-pellet";
-  const size=1.5+Math.random()*1.3;
+  const size=2.2+Math.random()*1.5;
   el.style.cssText="position:absolute;z-index:5;pointer-events:none;width:"+size.toFixed(1)+"px;height:"+size.toFixed(1)+"px;border-radius:50%;background:#f5e6b9;box-shadow:0 0 2px #fff8;";
   tankElement.appendChild(el);
   const x=4+Math.random()*92;
@@ -433,11 +433,11 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(best&&bestDistance>=18){
    targetX=best.x;targetY=best.y;
    const distance=Math.hypot(targetX-centerX,targetY-centerY);
-   nextTargetTime=time+(distance/3.0)*1000+1200+Math.random()*1200;
+   nextTargetTime=time+(distance/1.8)*1000+1200+Math.random()*1200;
   }else if(best){
    targetX=best.x;targetY=best.y;
    const distance=Math.hypot(targetX-centerX,targetY-centerY);
-   nextTargetTime=time+(distance/3.0)*1000+1500;
+   nextTargetTime=time+(distance/1.8)*1000+1500;
   }else{targetX=centerX;targetY=centerY;nextTargetTime=time+1500;}
  }
 
@@ -524,7 +524,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Titreme yerine yemi yakaladıktan sonra birkaç piksel ileri atılır. */
   if(time<lungeUntil){
    const oldX=centerX,oldY=centerY;
-   centerX+=lungeDirectionX*8*delta;centerY+=lungeDirectionY*8*delta;
+   centerX+=lungeDirectionX*5*delta;centerY+=lungeDirectionY*5*delta;
    if(!fitsAt(centerX,centerY,rect,halfW,halfH)){centerX=oldX;centerY=oldY;}
    placeFish(rect);
    const lungeAngle=Math.max(-70,Math.min(70,Math.atan2(lungeDirectionY,lungeDirectionX)*180/Math.PI));
@@ -536,10 +536,10 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const distance=Math.hypot(dx,dy)||1;
   /* Yem takibinde balık hedefin anlık konumunu kesintisiz izler.
      Yaklaşırken de tamamen durmaz; yakın mesafede kontrollü biçimde yavaşlar. */
-  const speed=chasingFood?Math.max(4.5,Math.min(14.0,distance*4.5)):3.0;
+  const speed=chasingFood?Math.max(2.5,Math.min(7.0,distance*2.2)):1.8;
   const desiredVX=(dx/distance)*speed,desiredVY=(dy/distance)*speed;
   /* Takipte yüksek tepki: yem yön değiştirince balık da gecikmeden kavis alır. */
-  const steering=Math.min(1,delta*(chasingFood?15.0:0.65));
+  const steering=Math.min(1,delta*(chasingFood?8.0:0.65));
   vx+=(desiredVX-vx)*steering;vy+=(desiredVY-vy)*steering;
   const oldX=centerX,oldY=centerY;
   centerX+=vx*delta;centerY+=vy*delta;
