@@ -374,21 +374,19 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   );
  }
 
- function fitsAt(cx,cy){
-  const rect=document.getElementById("tank").getBoundingClientRect();
-  const halfW=(fishElement.offsetWidth/rect.width)*50;
-  const halfH=(fishElement.offsetHeight/rect.height)*50;
+ function fitsAt(cx,cy,rect,halfW,halfH){
   return pointInsidePolygon(cx-halfW,cy-halfH) &&
          pointInsidePolygon(cx+halfW,cy-halfH) &&
          pointInsidePolygon(cx-halfW,cy+halfH) &&
          pointInsidePolygon(cx+halfW,cy+halfH);
  }
 
+ let currentTankRect=null,currentHalfW=0,currentHalfH=0;
  function chooseTarget(time){
   let best=null,bestDistance=0;
   for(let attempt=0;attempt<1200;attempt++){
    const px=3.5+Math.random()*93,py=28+Math.random()*52;
-   if(!fitsAt(px,py)) continue;
+   if(!fitsAt(px,py,currentTankRect,currentHalfW,currentHalfH)) continue;
    const d=Math.hypot(px-centerX,py-centerY);
    if(d>bestDistance){bestDistance=d;best={x:px,y:py};}
    if(d>=27) break;
@@ -406,7 +404,10 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   }
  }
 
- function animate(time){
+ function update(time,rect){
+  const halfW=(fishElement.offsetWidth/rect.width)*50;
+  const halfH=(fishElement.offsetHeight/rect.height)*50;
+  currentTankRect=rect;currentHalfW=halfW;currentHalfH=halfH;
   if(isClownfish)scheduleMouthEvents(time);
   if(isMoorishFish)updateMoorishEvents(time);
   if(animateFrames && time-lastFrame>=FRAME_INTERVAL){
@@ -453,12 +454,9 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   vx+=(desiredVX-vx)*steering;vy+=(desiredVY-vy)*steering;
   const oldX=centerX,oldY=centerY;
   centerX+=vx*delta;centerY+=vy*delta;
-  if(!fitsAt(centerX,centerY)){
+  if(!fitsAt(centerX,centerY,rect,halfW,halfH)){
    centerX=oldX;centerY=oldY;vx=0;vy=0;chooseTarget(time);
   }
-  const rect=document.getElementById("tank").getBoundingClientRect();
-  const halfW=(fishElement.offsetWidth/rect.width)*50;
-  const halfH=(fishElement.offsetHeight/rect.height)*50;
   fishElement.style.left=(centerX-halfW)+"%";
   fishElement.style.top=(centerY-halfH)+"%";
   /* Balığın burnu gerçek hareket yönüne döner.
@@ -469,17 +467,26 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   currentAngle+=(desiredAngle-currentAngle)*angleBlend;
   spriteElement.style.transform="rotate("+currentAngle.toFixed(2)+"deg)";
   fishElement.style.transform=vx< -0.08?"scaleX(-1)":"scaleX(1)";
-  requestAnimationFrame(animate);
  }
- requestAnimationFrame(animate);
+ return update;
 }
 
-createFishController(fish,fishSprite,35,49,4);
-createFishController(fish2,fish2Sprite,68,58,5);
-createFishController(fish3,fish3Sprite,48,65,5);
+const fishControllers=[
+ createFishController(fish,fishSprite,35,49,4),
+ createFishController(fish2,fish2Sprite,68,58,5),
+ createFishController(fish3,fish3Sprite,48,65,5)
+];
 /* Dory de diğer balıklar gibi akvaryum sınırları içinde yüzer.
    Kare animasyonu kendi zamanlayıcısında kalır. */
-createFishController(fish4,fish4Sprite,77,48,5,false);
+fishControllers.push(createFishController(fish4,fish4Sprite,77,48,5,false));
+
+/* Dört balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
+function animateAllFish(time){
+ const tankRect=document.getElementById("tank").getBoundingClientRect();
+ fishControllers.forEach(update=>update(time,tankRect));
+ requestAnimationFrame(animateAllFish);
+}
+requestAnimationFrame(animateAllFish);
 
 /* İKİNCİ BALIK: SOYTARI BALIĞI */
 const clownfishImage=new Image();
