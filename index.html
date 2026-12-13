@@ -594,10 +594,12 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   }
   const dx=targetX-centerX,dy=targetY-centerY;
   const distance=Math.hypot(dx,dy)||1;
-  const speed=chasingFood?10.0:3.0;
+  /* Yem takibinde balık hedefin anlık konumunu kesintisiz izler.
+     Yaklaşırken de tamamen durmaz; yakın mesafede kontrollü biçimde yavaşlar. */
+  const speed=chasingFood?Math.max(4.5,Math.min(14.0,distance*4.5)):3.0;
   const desiredVX=(dx/distance)*speed,desiredVY=(dy/distance)*speed;
-  /* Yem takibinde yön değişimi hızlı tepki verir; normal yüzüş aynı kalır. */
-  const steering=Math.min(1,delta*(chasingFood?5.5:0.65));
+  /* Takipte yüksek tepki: yem yön değiştirince balık da gecikmeden kavis alır. */
+  const steering=Math.min(1,delta*(chasingFood?15.0:0.65));
   vx+=(desiredVX-vx)*steering;vy+=(desiredVY-vy)*steering;
   const oldX=centerX,oldY=centerY;
   centerX+=vx*delta;centerY+=vy*delta;
@@ -609,7 +611,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
      Dikey harekette tamamen dikleşmesini önlemek için açı ±70° ile sınırlıdır.
      Açı yumuşakça takip edilir; sağ-sol dönüşü de kapsayıcıda geçişlidir. */
   const desiredAngle=Math.max(-70,Math.min(70,Math.atan2(vy,Math.max(Math.abs(vx),0.0001))*180/Math.PI));
-  const angleBlend=Math.min(1,delta*(chasingFood?10:2.8));
+  const angleBlend=Math.min(1,delta*(chasingFood?16:2.8));
   currentAngle+=(desiredAngle-currentAngle)*angleBlend;
   spriteElement.style.transform="rotate("+currentAngle.toFixed(2)+"deg)";
  }
