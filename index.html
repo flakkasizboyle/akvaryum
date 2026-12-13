@@ -547,6 +547,15 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     nextTargetTime=time+250;
    }
   }
+  /* Takip edilen yem her animasyon karesinde yeniden okunur.
+     Böylece balık, düşen yemin arkasından eski bir hedefe değil,
+     yemin o anki konumuna kesintisiz yönelir. */
+  if(!isSatiated() && targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
+   targetX=targetFood.x;
+   targetY=targetFood.y;
+   chasingFood=true;
+  }
+
   if(foodPellets.length!==lastSeenFoodCount || time>=nextTargetTime || Math.hypot(targetX-centerX,targetY-centerY)<1.2){
    lastSeenFoodCount=foodPellets.length;
    chooseTarget(time);
@@ -587,7 +596,8 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const distance=Math.hypot(dx,dy)||1;
   const speed=chasingFood?10.0:3.0;
   const desiredVX=(dx/distance)*speed,desiredVY=(dy/distance)*speed;
-  const steering=Math.min(1,delta*0.65);
+  /* Yem takibinde yön değişimi hızlı tepki verir; normal yüzüş aynı kalır. */
+  const steering=Math.min(1,delta*(chasingFood?5.5:0.65));
   vx+=(desiredVX-vx)*steering;vy+=(desiredVY-vy)*steering;
   const oldX=centerX,oldY=centerY;
   centerX+=vx*delta;centerY+=vy*delta;
@@ -599,7 +609,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
      Dikey harekette tamamen dikleşmesini önlemek için açı ±70° ile sınırlıdır.
      Açı yumuşakça takip edilir; sağ-sol dönüşü de kapsayıcıda geçişlidir. */
   const desiredAngle=Math.max(-70,Math.min(70,Math.atan2(vy,Math.max(Math.abs(vx),0.0001))*180/Math.PI));
-  const angleBlend=Math.min(1,delta*2.8);
+  const angleBlend=Math.min(1,delta*(chasingFood?10:2.8));
   currentAngle+=(desiredAngle-currentAngle)*angleBlend;
   spriteElement.style.transform="rotate("+currentAngle.toFixed(2)+"deg)";
  }
