@@ -428,7 +428,7 @@ const message=document.getElementById("message");
   if(!rect.width||!rect.height||!algaeLoaded)return;
   ctx.save();
   ctx.globalCompositeOperation="source-over";
-  ctx.globalAlpha=.82;
+  ctx.globalAlpha=1;
   ctx.clearRect(0,0,rect.width,rect.height);
   ctx.drawImage(algaeImage,0,0,rect.width,rect.height);
   ctx.restore();
