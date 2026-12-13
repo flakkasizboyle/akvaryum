@@ -431,9 +431,16 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  }
  let targetFood=null,chasingFood=false,lastSeenFoodCount=0,nextFoodScanTime=0;
  let eatingPellet=null;
+ let foodEaten=0;
+ const isSatiated=()=>foodEaten>=3;
  function chooseTarget(time){
+  /* Üç yem yiyen balık doyar ve artık hiçbir yeme yönelmez. */
+  if(isSatiated()){
+   targetFood=null;
+   chasingFood=false;
+  }
   /* Balık bir yeme yöneldiyse, yenene kadar onu takip eder. */
-  if(targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
+  if(!isSatiated() && targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
    chasingFood=true;
    targetX=targetFood.x;targetY=targetFood.y;
    nextTargetTime=time+250;
@@ -445,7 +452,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Yalnızca yem tanesinin çekim alanındaki balıklar yeme yönelir. */
   let nearest=null,nearestDistance=Infinity;
   for(const pellet of foodPellets){
-   if(pellet.state!=="falling")continue;
+   if(isSatiated() || pellet.state!=="falling")continue;
    const d=Math.hypot(pellet.x-centerX,pellet.y-centerY);
    if(d<=FOOD_ATTRACTION_RADIUS && d<nearestDistance){
     nearestDistance=d;nearest=pellet;
@@ -526,11 +533,11 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const delta=Math.min((time-lastMoveTime)/1000,0.05);
   lastMoveTime=time;
   /* Yem yakındaysa, balık hedef değiştirme süresini beklemeden onu fark eder. */
-  if(foodPellets.length && !chasingFood && time>=nextFoodScanTime){
+  if(!isSatiated() && foodPellets.length && !chasingFood && time>=nextFoodScanTime){
    nextFoodScanTime=time+250;
    let nearestFood=null,nearestFoodDistance=Infinity;
    for(const pellet of foodPellets){
-    if(pellet.state!=="falling")continue;
+    if(isSatiated() || pellet.state!=="falling")continue;
     const d=Math.hypot(pellet.x-centerX,pellet.y-centerY);
     if(d<=FOOD_ATTRACTION_RADIUS && d<nearestFoodDistance){nearestFoodDistance=d;nearestFood=pellet;}
    }
@@ -552,6 +559,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     placeFish(rect,wobblePx);
     return;
    }
+   foodEaten++;
    eatingPellet.state="breaking";
    eatingPellet.breakUntil=time+120;
    eatingPellet.el.style.backgroundPosition="100% 50%";
@@ -563,7 +571,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Balık yeme yeterince yaklaşınca yeme animasyonu başlar. */
   for(let i=foodPellets.length-1;i>=0;i--){
    const pellet=foodPellets[i];
-   if(pellet.state==="falling" && Math.hypot(pellet.x-centerX,pellet.y-centerY)<2.4){
+   if(!isSatiated() && pellet.state==="falling" && Math.hypot(pellet.x-centerX,pellet.y-centerY)<2.4){
     pellet.state="eating";
     pellet.eatStarted=time;
     pellet.eater=fishElement;
