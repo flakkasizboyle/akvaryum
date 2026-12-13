@@ -338,8 +338,7 @@ const tankElement=document.getElementById("tank");
 let lastFoodUpdate=0;
 
 function dropFood(clientX){
- /* Aynı anda yalnızca tek yem bulunabilir. */
- if(foodPellets.length>0)return;
+ /* Her dokunuşta bir adet yem bırakılır; farklı dokunuşlarla birden fazla yem atılabilir. */
  const rect=tankElement.getBoundingClientRect();
  const x=Math.max(5,Math.min(95,((clientX-rect.left)/rect.width)*100));
  /* Her dokunuşta yalnızca tek yem tanesi bırakılır. */
