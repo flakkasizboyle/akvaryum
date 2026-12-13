@@ -156,15 +156,122 @@ html,body{
 
 #message{
  position:absolute;
- bottom:10px;
+ bottom:76px;
  left:10px;
  right:10px;
  color:white;
  text-align:center;
  font-size:12px;
  text-shadow:1px 2px 4px #000;
- z-index:6;
+ z-index:8;
  pointer-events:none;
+}
+
+/* DENEME: Cam yosunu ve alttaki temizleme aracı. */
+#algaeCanvas{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ z-index:7;
+ pointer-events:none;
+ touch-action:none;
+}
+#algaeCanvas.cleaning{pointer-events:auto;cursor:none}
+#cleanerBar{
+ position:absolute;
+ left:50%;
+ bottom:12px;
+ transform:translateX(-50%);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:9px;
+ z-index:12;
+ padding:7px;
+ border:1px solid #ffffff55;
+ border-radius:12px;
+ background:rgba(13,37,46,.92);
+ box-shadow:0 3px 12px #0007;
+}
+#cleanerBar button{
+ min-height:42px;
+ padding:7px 12px;
+ border:1px solid #ffffff55;
+ border-radius:8px;
+ background:#1d5360;
+ color:#fff;
+ font: bold 11px monospace;
+ white-space:nowrap;
+}
+#cleanerBar button:active{transform:scale(.97)}
+#cleanerToggle[aria-pressed="true"]{
+ background:#397b55;
+ border-color:#a5efb8;
+}
+.squeegeeIcon{
+ display:inline-block;
+ position:relative;
+ width:28px;
+ height:25px;
+ vertical-align:middle;
+ margin-right:6px;
+}
+.squeegeeIcon i{
+ position:absolute;
+ width:5px;
+ height:20px;
+ left:12px;
+ top:0;
+ border-radius:4px;
+ background:#d9e7e7;
+ transform:rotate(35deg);
+ transform-origin:bottom center;
+}
+.squeegeeIcon b{
+ position:absolute;
+ width:25px;
+ height:6px;
+ left:1px;
+ bottom:0;
+ border-radius:3px;
+ background:#6fd0c2;
+ border:1px solid #d5fff4;
+}
+#squeegeeCursor{
+ position:absolute;
+ z-index:9;
+ display:none;
+ width:58px;
+ height:58px;
+ pointer-events:none;
+ transform:translate(-50%,-50%) rotate(-28deg);
+ filter:drop-shadow(1px 2px 2px #0009);
+}
+#squeegeeCursor.visible{display:block}
+.cursorBlade{
+ position:absolute;
+ width:48px;
+ height:10px;
+ left:5px;
+ bottom:5px;
+ border-radius:3px;
+ background:#7ed9cb;
+ border:2px solid #e3fff8;
+}
+.cursorHandle{
+ position:absolute;
+ width:8px;
+ height:43px;
+ left:25px;
+ top:0;
+ border-radius:5px;
+ background:linear-gradient(90deg,#aab9bc,#f1f5ef,#819296);
+}
+@media(max-width:520px){
+ #cleanerBar{bottom:8px;gap:5px;padding:5px}
+ #cleanerBar button{padding:6px 8px;font-size:10px;min-height:38px}
+ #message{bottom:66px}
 }
 
 #controls{
@@ -220,6 +327,9 @@ html,body{
 
   <img id="tankImage" alt="Akvaryum">
 
+  <!-- DENEME: Yosun katmanı. Tamamen kaldırılabilir. -->
+  <canvas id="algaeCanvas" aria-label="Cam üzerindeki yosun katmanı"></canvas>
+
   <div id="fish">
    <div id="fishSprite"></div>
   </div>
@@ -239,6 +349,18 @@ html,body{
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
+
+  <!-- DENEME ARACI: Silecek modu ve yosunu sıfırlama. -->
+  <div id="cleanerBar">
+   <button id="cleanerToggle" type="button" aria-pressed="false">
+    <span class="squeegeeIcon"><i></i><b></b></span>
+    <span id="cleanerLabel">SİLECEĞİ AL</span>
+   </button>
+   <button id="algaeReset" type="button">YOSUNU SIFIRLA</button>
+  </div>
+  <div id="squeegeeCursor" aria-hidden="true">
+   <span class="cursorBlade"></span><span class="cursorHandle"></span>
+  </div>
 
  </div>
 </div>
@@ -266,7 +388,141 @@ const fish4=document.getElementById("fish4");
 const fish4Sprite=document.getElementById("fish4Sprite");
 const message=document.getElementById("message");
 
+/* DENEME: Yosun görseli camın önüne çizilir; silecek yalnızca bu katmanı siler.
+   Bu bölüm kaldırıldığında balıklar ve mevcut akvaryum sistemi etkilenmez. */
+(function setupAlgaeCleaningTest(){
+ const canvas=document.getElementById("algaeCanvas");
+ const ctx=canvas.getContext("2d");
+ const algaeImage=new Image();
+ const toggle=document.getElementById("cleanerToggle");
+ const label=document.getElementById("cleanerLabel");
+ const reset=document.getElementById("algaeReset");
+ const cursor=document.getElementById("squeegeeCursor");
+ let cleaning=false;
+ let drawing=false;
+ let lastPoint=null;
+ let algaeLoaded=false;
 
+ function sizeCanvas(){
+  const rect=canvas.getBoundingClientRect();
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  const oldWidth=canvas.width,oldHeight=canvas.height;
+  let saved=null;
+  if(oldWidth&&oldHeight){
+   try{saved=document.createElement("canvas");saved.width=oldWidth;saved.height=oldHeight;saved.getContext("2d").drawImage(canvas,0,0);}catch(e){}
+  }
+  canvas.width=Math.round(rect.width*dpr);
+  canvas.height=Math.round(rect.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(saved&&saved.width&&saved.height){
+   ctx.drawImage(saved,0,0,saved.width,saved.height,0,0,rect.width,rect.height);
+  }else if(algaeLoaded){
+   paintAlgae();
+  }
+ }
+
+ function paintAlgae(){
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height||!algaeLoaded)return;
+  ctx.save();
+  ctx.globalCompositeOperation="source-over";
+  ctx.globalAlpha=.82;
+  ctx.clearRect(0,0,rect.width,rect.height);
+  ctx.drawImage(algaeImage,0,0,rect.width,rect.height);
+  ctx.restore();
+ }
+
+ function setCleaningMode(active){
+  cleaning=active;
+  canvas.classList.toggle("cleaning",cleaning);
+  toggle.setAttribute("aria-pressed",String(cleaning));
+  label.textContent=cleaning?"SİLME MODU AÇIK":"SİLECEĞİ AL";
+  cursor.classList.toggle("visible",cleaning);
+  message.textContent=cleaning?"Camı temizlemek için yosunların üzerinde sürükle.":"Yosun katmanı deneme amaçlı açık.";
+ }
+
+ function getPoint(event){
+  const rect=canvas.getBoundingClientRect();
+  return {x:event.clientX-rect.left,y:event.clientY-rect.top};
+ }
+
+ function eraseTo(point){
+  if(!lastPoint){lastPoint=point;return;}
+  const rect=canvas.getBoundingClientRect();
+  const scale=Math.max(1,rect.width/900);
+  ctx.save();
+  ctx.globalCompositeOperation="destination-out";
+  ctx.globalAlpha=1;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  ctx.lineWidth=76*scale;
+  ctx.beginPath();
+  ctx.moveTo(lastPoint.x,lastPoint.y);
+  ctx.lineTo(point.x,point.y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(point.x,point.y,38*scale,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+  lastPoint=point;
+ }
+
+ toggle.addEventListener("click",()=>setCleaningMode(!cleaning));
+ reset.addEventListener("click",()=>{
+  if(!algaeLoaded)return;
+  paintAlgae();
+  setCleaningMode(false);
+  message.textContent="Yosun tabakası yeniden oluşturuldu.";
+ });
+
+ canvas.addEventListener("pointerdown",event=>{
+  if(!cleaning)return;
+  event.preventDefault();
+  drawing=true;
+  lastPoint=getPoint(event);
+  try{canvas.setPointerCapture(event.pointerId);}catch(e){}
+  cursor.style.left=lastPoint.x+"px";
+  cursor.style.top=lastPoint.y+"px";
+  cursor.classList.add("visible");
+  eraseTo(lastPoint);
+ });
+ canvas.addEventListener("pointermove",event=>{
+  if(!cleaning)return;
+  const point=getPoint(event);
+  cursor.style.left=point.x+"px";
+  cursor.style.top=point.y+"px";
+  if(drawing){
+   event.preventDefault();
+   eraseTo(point);
+  }
+ });
+ function stopDrawing(){
+  drawing=false;
+  lastPoint=null;
+ }
+ canvas.addEventListener("pointerup",stopDrawing);
+ canvas.addEventListener("pointercancel",stopDrawing);
+ canvas.addEventListener("lostpointercapture",stopDrawing);
+
+ algaeImage.onload=()=>{
+  algaeLoaded=true;
+  sizeCanvas();
+  paintAlgae();
+  message.textContent="Yosun katmanı cama uygulandı. Alttaki silecekle temizleyebilirsin.";
+ };
+ algaeImage.onerror=()=>{
+  message.textContent="Yosun görseli yüklenemedi: akvaryum_yosun_katmani.png";
+  toggle.disabled=true;
+  reset.disabled=true;
+ };
+ algaeImage.src="./akvaryum_yosun_katmani.png";
+
+ window.addEventListener("resize",()=>{
+  const wasLoaded=algaeLoaded;
+  sizeCanvas();
+  if(wasLoaded)paintAlgae();
+ });
+})();
 
 /* ANİMASYONLU AKVARYUM GIF'İ */
 tankImage.onload=()=>{
