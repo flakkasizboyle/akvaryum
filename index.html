@@ -286,6 +286,7 @@ let lastFoodUpdate=0;
 let feedingSession=false;
 let satiatedFishCount=0;
 const MAX_FOOD_PER_FISH=5;
+const FOOD_IGNORE_BELOW=70;
 
 function scatterFood(){
  feedingSession=true;
@@ -410,34 +411,17 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  const isSatiated=()=>fishFoodEaten>=MAX_FOOD_PER_FISH;
  function chooseTarget(time){
   if(feedingSession && !isSatiated()){
-   if(targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
-    targetX=targetFood.x;targetY=targetFood.y;chasingFood=true;nextTargetTime=time+120;return;
-   }
-   const available=foodPellets.filter(p=>p.state==="falling");
+   const available=foodPellets.filter(p=>p.state==="falling" && p.y<FOOD_IGNORE_BELOW);
    if(available.length){
-    targetFood=available[Math.floor(Math.random()*available.length)];
+    targetFood=available.reduce((nearest,pellet)=>{
+     const d=Math.hypot(pellet.x-centerX,pellet.y-centerY);
+     const nearestDistance=Math.hypot(nearest.x-centerX,nearest.y-centerY);
+     return d<nearestDistance?pellet:nearest;
+    });
     targetX=targetFood.x;targetY=targetFood.y;chasingFood=true;nextTargetTime=time+120;return;
    }
   }
   targetFood=null;chasingFood=false;
-  let best=null,bestDistance=0;
-  for(let attempt=0;attempt<1200;attempt++){
-   const px=3.5+Math.random()*93,py=28+Math.random()*52;
-   if(!fitsAt(px,py,currentTankRect,currentHalfW,currentHalfH))continue;
-   const d=Math.hypot(px-centerX,py-centerY);
-   if(d>bestDistance){bestDistance=d;best={x:px,y:py};}
-   if(d>=27)break;
-  }
-  if(best&&bestDistance>=18){
-   targetX=best.x;targetY=best.y;
-   const distance=Math.hypot(targetX-centerX,targetY-centerY);
-   nextTargetTime=time+(distance/1.8)*1000+1200+Math.random()*1200;
-  }else if(best){
-   targetX=best.x;targetY=best.y;
-   const distance=Math.hypot(targetX-centerX,targetY-centerY);
-   nextTargetTime=time+(distance/1.8)*1000+1500;
-  }else{targetX=centerX;targetY=centerY;nextTargetTime=time+1500;}
- }
 
  function update(time,rect){
   if(rect.width!==measuredTankWidth || rect.height!==measuredTankHeight){
@@ -485,13 +469,13 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const delta=Math.min((time-lastMoveTime)/1000,0.05);
   lastMoveTime=time;
   if(feedingSession&&!isSatiated()&&
-     (!targetFood||!foodPellets.includes(targetFood)||targetFood.state!=="falling")){
+     (!targetFood||!foodPellets.includes(targetFood)||targetFood.state!=="falling"||targetFood.y>=FOOD_IGNORE_BELOW)){
    chooseTarget(time);
   }
   /* Takip edilen yem her animasyon karesinde yeniden okunur.
      Böylece balık, düşen yemin arkasından eski bir hedefe değil,
      yemin o anki konumuna kesintisiz yönelir. */
-  if(feedingSession && !isSatiated() && targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
+  if(feedingSession && !isSatiated() && targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling" && targetFood.y<FOOD_IGNORE_BELOW){
    targetX=targetFood.x;
    targetY=targetFood.y;
    chasingFood=true;
@@ -505,7 +489,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Yem tanesine ulaşınca tüket, kısa ileri hamle yap ve yenisini seç. */
   for(let i=foodPellets.length-1;i>=0;i--){
    const pellet=foodPellets[i];
-   if(feedingSession&&!isSatiated()&&pellet.state==="falling"&&
+   if(feedingSession&&!isSatiated()&&pellet.state==="falling"&&pellet.y<FOOD_IGNORE_BELOW&&
       Math.hypot(pellet.x-centerX,pellet.y-centerY)<2.35){
     const dirX=pellet.x-centerX,dirY=pellet.y-centerY;
     const len=Math.hypot(dirX,dirY)||1;
