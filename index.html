@@ -418,27 +418,6 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 
  let currentTankRect=null,currentHalfW=0,currentHalfH=0;
  let measuredTankWidth=0,measuredTankHeight=0;
- /* Son karede işaretlenen ağız uçları: spritesheet karesine göre yüzde. */
- const MOUTH_POINTS=spriteElement===fish3Sprite
-  ? {x:86.842,y:57.75}
-  : spriteElement===fish4Sprite
-   ? {x:84.386,y:51.143}
-   : null;
- function getMouthOffsetPercent(rect){
-  if(!MOUTH_POINTS)return {x:0,y:0};
-  const w=fishElement.offsetWidth,h=fishElement.offsetHeight;
-  let x=(MOUTH_POINTS.x/100-0.5)*w;
-  const y=(MOUTH_POINTS.y/100-0.5)*h;
-  if(vx < -0.08)x=-x;
-  const a=currentAngle*Math.PI/180;
-  const rx=x*Math.cos(a)-y*Math.sin(a);
-  const ry=x*Math.sin(a)+y*Math.cos(a);
-  return {x:rx/rect.width*100,y:ry/rect.height*100};
- }
- function getPelletCenter(pellet,rect){
-  return {x:pellet.x+(pellet.el.offsetWidth/rect.width)*50,
-          y:pellet.y+(pellet.el.offsetHeight/rect.height)*50};
- }
  const FOOD_ATTRACTION_RADIUS=40;
 
  /* Boyutları yalnızca akvaryum yeniden boyutlandığında ölç; her karede layout okuma yapma. */
@@ -463,9 +442,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Balık bir yeme yöneldiyse, yenene kadar onu takip eder. */
   if(!isSatiated() && targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
    chasingFood=true;
-   const mouth=getMouthOffsetPercent(currentTankRect);
-   const pc=getPelletCenter(targetFood,currentTankRect);
-   targetX=pc.x-mouth.x;targetY=pc.y-mouth.y;
+   targetX=targetFood.x;targetY=targetFood.y;
    nextTargetTime=time+250;
    return;
   }
@@ -484,9 +461,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(nearest){
    targetFood=nearest;
    chasingFood=true;
-   const mouth=getMouthOffsetPercent(currentTankRect);
-   const pc=getPelletCenter(nearest,currentTankRect);
-   targetX=pc.x-mouth.x;targetY=pc.y-mouth.y;
+   targetX=nearest.x;targetY=nearest.y;
    nextTargetTime=time+250;
    return;
   }
@@ -531,9 +506,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
     if(isMoorishFish){
-     if(fishElement.dataset.feeding==="1"){
-      frame=4;
-     }else if(moorishSpecialPhase===1){
+     if(moorishSpecialPhase===1){
       frame=4;
       moorishSpecialPhase=2;
      }else if(moorishSpecialPhase===2){
@@ -570,9 +543,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
    }
    if(nearestFood){
     targetFood=nearestFood;chasingFood=true;
-    const mouth=getMouthOffsetPercent(rect);
-    const pc=getPelletCenter(nearestFood,rect);
-    targetX=pc.x-mouth.x;targetY=pc.y-mouth.y;
+    targetX=nearestFood.x;targetY=nearestFood.y;
     nextTargetTime=time+250;
    }
   }
@@ -580,9 +551,8 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
      Böylece balık, düşen yemin arkasından eski bir hedefe değil,
      yemin o anki konumuna kesintisiz yönelir. */
   if(!isSatiated() && targetFood && foodPellets.includes(targetFood) && targetFood.state==="falling"){
-   const mouth=getMouthOffsetPercent(rect);
-   const pc=getPelletCenter(targetFood,rect);
-   targetX=pc.x-mouth.x;targetY=pc.y-mouth.y;
+   targetX=targetFood.x;
+   targetY=targetFood.y;
    chasingFood=true;
   }
 
@@ -599,7 +569,6 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     return;
    }
    foodEaten++;
-   fishElement.dataset.feeding="0";
    eatingPellet.state="breaking";
    eatingPellet.breakUntil=time+120;
    eatingPellet.el.style.backgroundPosition="100% 50%";
@@ -611,25 +580,13 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   /* Balık yeme yeterince yaklaşınca yeme animasyonu başlar. */
   for(let i=foodPellets.length-1;i>=0;i--){
    const pellet=foodPellets[i];
-   if(isSatiated() || pellet.state!=="falling" || !MOUTH_POINTS)continue;
-   const mouth=getMouthOffsetPercent(rect);
-   const mouthX=centerX+mouth.x,mouthY=centerY+mouth.y;
-   const pc=getPelletCenter(pellet,rect);
-   const dxPx=(mouthX-pc.x)*rect.width/100;
-   const dyPx=(mouthY-pc.y)*rect.height/100;
-   const pelletRadius=Math.max(pellet.el.offsetWidth,pellet.el.offsetHeight)*0.55;
-   if(Math.hypot(dxPx,dyPx)<=pelletRadius){
+   if(!isSatiated() && pellet.state==="falling" && Math.hypot(pellet.x-centerX,pellet.y-centerY)<2.4){
     pellet.state="eating";
     pellet.eatStarted=time;
     pellet.eater=fishElement;
-    pellet.x=mouthX-(pellet.el.offsetWidth/rect.width)*50;
-    pellet.y=mouthY-(pellet.el.offsetHeight/rect.height)*50;
-    pellet.el.style.left=pellet.x+"%";
-    pellet.el.style.top=pellet.y+"%";
     eatingPellet=pellet;
     targetFood=pellet;
     chasingFood=false;
-    fishElement.dataset.feeding="1";
     vx=0;vy=0;
     placeFish(rect);
     break;
@@ -796,9 +753,7 @@ function startDoryAnimation(){
   }
 
   if(time-lastFrameTime>=FRAME_INTERVAL){
-   if(fish4.dataset.feeding==="1"){
-    frame=4;
-   }else if(specialPhase===1){
+   if(specialPhase===1){
     frame=4;
     specialPhase=2;
    }else if(specialPhase===2){
