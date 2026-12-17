@@ -285,6 +285,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
+  <div id="versionTag">v11</div>
 
  </div>
 </div>
@@ -927,6 +928,8 @@ function startDoryAnimation(){
    if(!data.aquarium||!Array.isArray(data.decorations)||!data.decorations.length)throw new Error("JSON içinde süs verisi bulunamadı");
    config=data;
    const d=config.decorations[0];
+   if(!d.image||!d.imageSize||!d.basePoint||!d.initialPosition||!d.movementArea||!Array.isArray(d.movementArea.points)||d.movementArea.points.length<3) throw new Error("Deneme süsünün görseli veya konum sınırları eksik");
+   if(!insidePolygon(d.initialPosition.x,d.initialPosition.y,d.movementArea.points)) throw new Error("JSON başlangıç konumu izin verilen alanın dışında");
    decorationItems.innerHTML='<button class="decorationItem" type="button" data-decoration="'+d.id+'"><img src="'+d.image+'" alt="'+d.name+'"><span>'+d.name+' · JSON testi</span></button>';
    placed=true;
    renderDecoration();
