@@ -237,6 +237,8 @@ html,body{
  image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0018);
 }
 #decorationGhost.show{display:block}
+#tank.placingDecor{touch-action:none}
+#decorationActions button{position:relative;z-index:1;touch-action:manipulation;}
 
 </style>
 </head>
@@ -817,6 +819,8 @@ function startDoryAnimation(){
  const assetById=id=>decorationAssets.find(item=>item.id===id);
  let placements=[];
  let placing=false;
+ let dragging=false;
+ let activePointerId=null;
  let selectedDecoration=null;
  let ghostPosition={x:50,y:50};
 
@@ -868,6 +872,9 @@ function startDoryAnimation(){
   decorationGhost.classList.remove("show");
   decorationHint.classList.remove("show");
   decorationActions.classList.remove("show");
+  tankElement.classList.remove("placingDecor");
+  dragging=false;
+  activePointerId=null;
   tankElement.style.cursor="";
  }
  function updateGhost(event){
@@ -886,6 +893,9 @@ function startDoryAnimation(){
   if(!item)return;
   selectedDecoration=item;
   placing=true;
+  dragging=false;
+  activePointerId=null;
+  tankElement.classList.add("placingDecor");
   decorationPanel.classList.remove("open");
   decorationGhost.onload=()=>{
    decorationGhost.style.width=decorationWidthPercent(decorationGhost.naturalWidth)+"%";
@@ -914,13 +924,45 @@ function startDoryAnimation(){
   stopPlacement();
   message.textContent=deletedName+" silindi.";
  });
- tankElement.addEventListener("pointermove",event=>{
-  if(placing)updateGhost(event);
- });
+ // Sürükleme yalnızca süsün üzerinde/akvaryum alanında parmak basılıyken
+ // yapılır. Onayla/Sil düğmelerine basmak konumu değiştirmez.
  tankElement.addEventListener("pointerdown",event=>{
   if(!placing)return;
-  if(event.target.closest("#decorationActions")||event.target.closest("#decorationPanel"))return;
-  if(event.pointerType==="touch")event.preventDefault();
+  if(event.target.closest("#decorationActions")||
+     event.target.closest("#decorationPanel")||
+     event.target.closest("#controls")||
+     event.target.closest("#feedButton"))return;
+  dragging=true;
+  activePointerId=event.pointerId;
+  event.preventDefault();
+  if(tankElement.setPointerCapture){
+   try{tankElement.setPointerCapture(event.pointerId);}catch(error){}
+  }
+  updateGhost(event);
+ });
+ tankElement.addEventListener("pointermove",event=>{
+  if(!placing||!dragging||event.pointerId!==activePointerId)return;
+  event.preventDefault();
+  updateGhost(event);
+ });
+ function finishDrag(event){
+  if(!dragging||event.pointerId!==activePointerId)return;
+  dragging=false;
+  if(tankElement.hasPointerCapture&&tankElement.hasPointerCapture(event.pointerId)){
+   try{tankElement.releasePointerCapture(event.pointerId);}catch(error){}
+  }
+  activePointerId=null;
+ }
+ tankElement.addEventListener("pointerup",finishDrag);
+ tankElement.addEventListener("pointercancel",finishDrag);
+ tankElement.addEventListener("lostpointercapture",()=>{
+  dragging=false;
+  activePointerId=null;
+ });
+ [decorationConfirm,decorationDelete].forEach(button=>{
+  button.addEventListener("pointerdown",event=>event.stopPropagation());
+  button.addEventListener("pointerup",event=>event.stopPropagation());
+  button.addEventListener("click",event=>event.stopPropagation());
  });
  window.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&placing)stopPlacement();
