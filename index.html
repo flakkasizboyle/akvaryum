@@ -35,7 +35,9 @@ html,body{
  background:#244c5b;
 }
 
-#versionTag{position:absolute;right:9px;bottom:7px;z-index:20;color:#ffffffb8;font:10px monospace;text-shadow:1px 1px 3px #000;pointer-events:none}\n\n#tankImage{
+#versionTag{position:absolute;right:9px;bottom:7px;z-index:20;color:#ffffffb8;font:10px monospace;text-shadow:1px 1px 3px #000;pointer-events:none}
+
+#tankImage{
  position:absolute;
  inset:0;
  width:100%;
@@ -285,7 +287,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v11</div>
+  <div id="versionTag">v12</div>
 
  </div>
 </div>
@@ -788,7 +790,7 @@ function startDoryAnimation(){
 }
 
 
-// JSON TABANLI TEK SÜS TESTİ
+// JSON TABANLI ÇOKLU DEKORASYON SİSTEMİ
 (()=>{
  const decorationButton=document.getElementById("decorationButton");
  const decorationPanel=document.getElementById("decorationPanel");
@@ -799,10 +801,12 @@ function startDoryAnimation(){
  const decorationActions=document.getElementById("decorationActions");
  const decorationConfirm=document.getElementById("decorationConfirm");
  const decorationDelete=document.getElementById("decorationDelete");
+ const tank=tankElement;
+ const storageKey="miniAquarium.decorations.v2";
 
  let config=null, selectedDecoration=null, placing=false, dragging=false;
- let activePointerId=null, ghostPosition={x:0,y:0}, placed=false;
- const tank=tankElement;
+ let activePointerId=null, ghostPosition={x:0,y:0}, editingPlacementId=null;
+ let placements=[];
 
  function insidePolygon(x,y,points){
   let inside=false;
@@ -813,38 +817,58 @@ function startDoryAnimation(){
   }
   return inside;
  }
- function toPercent(point){
-  return {x:point.x/config.aquarium.width*100,y:point.y/config.aquarium.height*100};
+ function assetUrl(item){
+  return item.file ? "./susler/"+encodeURIComponent(item.file) : item.image;
+ }
+ function validPosition(item,x,y){
+  const w=item.imageSize.width,h=item.imageSize.height,a=item.basePoint;
+  const left=x-a.x,top=y-a.y;
+  const right=left+w,bottom=top+h;
+  const withinTank=left>=0&&top>=0&&right<=config.aquarium.width&&bottom<=config.aquarium.height;
+  const onAllowedFloor=insidePolygon(x,y,item.movementArea.points);
+  return withinTank&&onAllowedFloor;
  }
  function positionGhost(x,y){
-  const rect=tank.getBoundingClientRect();
+  const item=selectedDecoration;
+  if(!item||!validPosition(item,x,y)){
+   message.textContent="Dekorasyonun tamamı akvaryum içinde ve izin verilen taban alanında kalmalı.";
+   return false;
+  }
   ghostPosition={x,y};
+  const w=item.imageSize.width,h=item.imageSize.height,a=item.basePoint;
   decorationGhost.style.left=(x/config.aquarium.width*100)+"%";
   decorationGhost.style.top=(y/config.aquarium.height*100)+"%";
-  const w=config.decorations[0].imageSize.width;
-  const h=config.decorations[0].imageSize.height;
   decorationGhost.style.width=(w/config.aquarium.width*100)+"%";
-  const anchor=config.decorations[0].basePoint;
-  decorationGhost.style.transform="translate("+(-anchor.x/w*100)+"%,"+(-anchor.y/h*100)+"%)";
+  decorationGhost.style.transform="translate("+(-a.x/w*100)+"%,"+(-a.y/h*100)+"%)";
   decorationActions.style.left=(x/config.aquarium.width*100)+"%";
-  decorationActions.style.top=Math.max(2,(y-anchor.y)/config.aquarium.height*100-3)+"%";
+  decorationActions.style.top=Math.max(2,(y-a.y)/config.aquarium.height*100-3)+"%";
+  return true;
  }
- function renderDecoration(){
+ function renderDecorations(){
   decorationsLayer.innerHTML="";
-  if(!placed||!config)return;
-  const d=config.decorations[0],p=d.initialPosition;
-  const img=document.createElement("img");
-  img.className="placedDecoration";
-  img.src=d.image;
-  img.alt=d.name;
-  img.style.left=(p.x/config.aquarium.width*100)+"%";
-  img.style.top=(p.y/config.aquarium.height*100)+"%";
-  img.style.width=(d.imageSize.width/config.aquarium.width*100)+"%";
-  img.style.transform="translate("+(-d.basePoint.x/d.imageSize.width*100)+"%,"+(-d.basePoint.y/d.imageSize.height*100)+"%)";
-  decorationsLayer.appendChild(img);
+  placements.forEach(p=>{
+   const item=config.decorations.find(d=>d.id===p.id);
+   if(!item)return;
+   const img=document.createElement("img");
+   img.className="placedDecoration";
+   img.src=assetUrl(item);
+   img.alt=item.name;
+   img.style.left=(p.x/config.aquarium.width*100)+"%";
+   img.style.top=(p.y/config.aquarium.height*100)+"%";
+   img.style.width=(item.imageSize.width/config.aquarium.width*100)+"%";
+   img.style.transform="translate("+(-item.basePoint.x/item.imageSize.width*100)+"%,"+(-item.basePoint.y/item.imageSize.height*100)+"%)";
+   decorationsLayer.appendChild(img);
+  });
+ }
+ function saveDecorations(){
+  try{
+   localStorage.setItem(storageKey,JSON.stringify(placements));
+  }catch(error){
+   message.textContent="Dekorasyonlar bu tarayıcıda kaydedilemedi: "+error.message;
+  }
  }
  function stopPlacement(){
-  placing=false;dragging=false;activePointerId=null;selectedDecoration=null;
+  placing=false;dragging=false;activePointerId=null;selectedDecoration=null;editingPlacementId=null;
   decorationGhost.classList.remove("show");
   decorationHint.classList.remove("show");
   decorationActions.classList.remove("show");
@@ -855,46 +879,60 @@ function startDoryAnimation(){
   const rect=tank.getBoundingClientRect();
   const x=(event.clientX-rect.left)/rect.width*config.aquarium.width;
   const y=(event.clientY-rect.top)/rect.height*config.aquarium.height;
-  if(!insidePolygon(x,y,config.decorations[0].movementArea.points)){
-   message.textContent="Bu nokta süsün hareket alanının dışında.";
-   return;
-  }
   positionGhost(x,y);
+ }
+ function beginPlacement(item){
+  selectedDecoration=item;
+  placing=true;dragging=false;activePointerId=null;editingPlacementId=null;
+  tank.classList.add("placingDecor");
+  decorationPanel.classList.remove("open");
+  decorationGhost.onload=()=>{
+   const p=item.initialPosition;
+   if(!validPosition(item,p.x,p.y)){
+    const fallback={x:config.aquarium.width/2,y:765};
+    item.initialPosition=validPosition(item,fallback.x,fallback.y)?fallback:p;
+   }
+   positionGhost(item.initialPosition.x,item.initialPosition.y);
+  };
+  decorationGhost.src=assetUrl(item);
+  decorationGhost.classList.add("show");
+  decorationHint.classList.add("show");
+  decorationActions.classList.add("show");
+  positionGhost(item.initialPosition.x,item.initialPosition.y);
+  message.textContent=item.name+" seçildi. Sürükleyerek yerleştir, ardından onayla.";
  }
  decorationButton.addEventListener("click",()=>{
   decorationPanel.classList.toggle("open");
   if(placing)stopPlacement();
  });
  decorationItems.addEventListener("click",event=>{
-  if(!event.target.closest("[data-decoration]")||!config)return;
-  selectedDecoration=config.decorations[0];
-  placing=true;dragging=false;activePointerId=null;
-  tank.classList.add("placingDecor");
-  decorationPanel.classList.remove("open");
-  decorationGhost.src=selectedDecoration.image;
-  decorationGhost.onload=()=>{
-   const a=selectedDecoration.basePoint,w=selectedDecoration.imageSize.width,h=selectedDecoration.imageSize.height;
-   decorationGhost.style.width=(w/config.aquarium.width*100)+"%";
-   decorationGhost.style.transform="translate("+(-a.x/w*100)+"%,"+(-a.y/h*100)+"%)";
-   positionGhost(selectedDecoration.initialPosition.x,selectedDecoration.initialPosition.y);
-  };
-  decorationGhost.classList.add("show");
-  decorationHint.classList.add("show");
-  decorationActions.classList.add("show");
-  positionGhost(selectedDecoration.initialPosition.x,selectedDecoration.initialPosition.y);
-  message.textContent="Çatlak testi seçildi. Yalnızca JSON'daki izinli alan içinde taşı.";
+  const button=event.target.closest("[data-decoration]");
+  if(!button||!config)return;
+  const item=config.decorations.find(d=>d.id===button.dataset.decoration);
+  if(item)beginPlacement(item);
  });
  decorationConfirm.addEventListener("click",event=>{
   event.stopPropagation();
   if(!placing||!selectedDecoration)return;
-  selectedDecoration.initialPosition={x:ghostPosition.x,y:ghostPosition.y};
-  placed=true;renderDecoration();stopPlacement();
-  message.textContent="Süs JSON konumuna göre akvaryuma yerleştirildi.";
+  const record={id:selectedDecoration.id,x:ghostPosition.x,y:ghostPosition.y};
+  if(editingPlacementId){
+   const index=placements.findIndex(p=>p.placementId===editingPlacementId);
+   if(index>=0)placements[index]={...placements[index],...record};
+  }else{
+   record.placementId="placement_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);
+   placements.push(record);
+  }
+  saveDecorations();renderDecorations();stopPlacement();
+  message.textContent="Dekorasyon akvaryuma yerleştirildi ve kaydedildi.";
  });
  decorationDelete.addEventListener("click",event=>{
   event.stopPropagation();
-  placed=false;renderDecoration();stopPlacement();
-  message.textContent="Deneme süsü kaldırıldı.";
+  if(editingPlacementId){
+   placements=placements.filter(p=>p.placementId!==editingPlacementId);
+   saveDecorations();renderDecorations();
+  }
+  stopPlacement();
+  message.textContent="Yerleştirme iptal edildi.";
  });
  tank.addEventListener("pointerdown",event=>{
   if(!placing||event.target.closest("#decorationActions")||event.target.closest("#decorationPanel")||
@@ -924,20 +962,42 @@ function startDoryAnimation(){
 
  fetch("./akvaryum-susleri%20(1).json")
   .then(response=>{if(!response.ok)throw new Error("JSON dosyası yüklenemedi");return response.json();})
-  .then(data=>{
-   if(!data.aquarium||!Array.isArray(data.decorations)||!data.decorations.length)throw new Error("JSON içinde süs verisi bulunamadı");
+  .then(async data=>{
+   if(!data.aquarium||!Array.isArray(data.decorations)||!data.decorations.length)throw new Error("JSON içinde dekorasyon bulunamadı");
    config=data;
-   const d=config.decorations[0];
-   if(!d.image||!d.imageSize||!d.basePoint||!d.initialPosition||!d.movementArea||!Array.isArray(d.movementArea.points)||d.movementArea.points.length<3) throw new Error("Deneme süsünün görseli veya konum sınırları eksik");
-   if(!insidePolygon(d.initialPosition.x,d.initialPosition.y,d.movementArea.points)) throw new Error("JSON başlangıç konumu izin verilen alanın dışında");
-   decorationItems.innerHTML='<button class="decorationItem" type="button" data-decoration="'+d.id+'"><img src="'+d.image+'" alt="'+d.name+'"><span>'+d.name+' · JSON testi</span></button>';
-   placed=true;
-   renderDecoration();
-   message.textContent="JSON yüklendi: tek deneme süsü başlangıç konumunda.";
+   for(const item of config.decorations){
+    if(!item.file&&!item.image)throw new Error("Eksik dekorasyon görseli: "+(item.name||item.id));
+    const probe=new Image();
+    probe.src=assetUrl(item);
+    await new Promise((resolve,reject)=>{
+     if(probe.complete&&probe.naturalWidth){resolve();return;}
+     probe.onload=resolve;
+     probe.onerror=()=>reject(new Error("Dekorasyon görseli yüklenemedi: "+item.name));
+    });
+    item.imageSize=item.imageSize||{width:probe.naturalWidth,height:probe.naturalHeight};
+    item.basePoint=item.basePoint||{x:item.imageSize.width/2,y:item.imageSize.height};
+    item.movementArea=item.movementArea||config.decorations[0].movementArea;
+    item.initialPosition=item.initialPosition||{x:config.aquarium.width/2,y:765};
+    if(!item.movementArea||!Array.isArray(item.movementArea.points)||item.movementArea.points.length<3)throw new Error("Hareket alanı eksik: "+item.name);
+   }
+   decorationItems.innerHTML=config.decorations.map(item=>
+    '<button class="decorationItem" type="button" data-decoration="'+item.id+'"><img src="'+assetUrl(item)+'" alt="'+item.name+'" loading="lazy"><span>'+item.name+'</span></button>'
+   ).join("");
+   try{
+    const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");
+    if(Array.isArray(saved)){
+     placements=saved.filter(p=>{
+      const item=config.decorations.find(d=>d.id===p.id);
+      return item&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&validPosition(item,p.x,p.y);
+     });
+    }
+   }catch(error){placements=[];}
+   renderDecorations();
+   message.textContent="14 dekorasyon yüklendi. Yerleştirmelerin otomatik kaydedilir.";
   })
   .catch(error=>{
-   decorationItems.innerHTML='<span style="grid-column:1/-1;font-size:11px">JSON yüklenemedi: '+error.message+'</span>';
-   message.textContent="Süs konum JSON'u yüklenemedi.";
+   decorationItems.innerHTML='<span style="grid-column:1/-1;font-size:11px">Dekorasyonlar yüklenemedi: '+error.message+'</span>';
+   message.textContent="Dekorasyon kataloğu yüklenemedi.";
   });
 })();
  
