@@ -192,20 +192,21 @@ html,body{
 #decorationButton{margin-left:auto}
 #decorationPanel{
  position:absolute;top:56px;left:10px;z-index:15;display:none;
- width:min(230px,calc(100% - 20px));padding:12px;
- border:1px solid #b9d9d9aa;border-radius:9px;
- background:#102f3eee;color:#fff;box-shadow:0 4px 16px #0009;
+ width:min(330px,calc(100% - 20px));max-height:68%;overflow-y:auto;
+ padding:12px;border:1px solid #b9d9d9aa;border-radius:9px;
+ background:#102f3ef2;color:#fff;box-shadow:0 4px 16px #0009;
 }
 #decorationPanel.open{display:block}
 #decorationPanel h3{font-size:13px;margin-bottom:10px}
-#decorationItems{display:flex;gap:10px;flex-wrap:wrap}
+#decorationItems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .decorationItem{
- width:88px;min-height:84px;padding:7px;border:1px solid #ffffff55;
- border-radius:7px;background:#234b58;color:#fff;font:11px monospace;
+ min-width:0;min-height:82px;padding:6px;border:1px solid #ffffff55;
+ border-radius:7px;background:#234b58;color:#fff;font:10px monospace;
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
  cursor:pointer;
 }
-.decorationItem img{width:68px;height:52px;object-fit:contain;image-rendering:pixelated}
+.decorationItem img{width:100%;height:55px;object-fit:contain;image-rendering:pixelated}
+.decorationItem span{max-width:100%;overflow-wrap:anywhere;text-align:center}
 #decorationHint{
  display:none;position:absolute;left:50%;top:58px;transform:translateX(-50%);
  z-index:14;padding:7px 10px;border-radius:7px;background:#102f3eee;
@@ -253,12 +254,7 @@ html,body{
   <img id="decorationGhost" alt="">
   <div id="decorationPanel">
    <h3>DEKORASYONLAR</h3>
-   <div id="decorationItems">
-    <button class="decorationItem" type="button" data-decoration="sus1">
-     <img src="./s%C3%BCs1.png" alt="Süs 1">
-     <span>Süs 1</span>
-    </button>
-   </div>
+   <div id="decorationItems"></div>
   </div>
   <div id="decorationHint">Yerleştirmek için akvaryumda istediğin yere dokun</div>
   <button id="decorationCancel" type="button">VAZGEÇ</button>
@@ -781,7 +777,6 @@ function startDoryAnimation(){
 
 
 // DEKORASYON EKLEME SİSTEMİ
-// Konumlar akvaryum alanına göre yüzde olarak saklanır; ekran boyutu değişse de korunur.
 (()=>{
  const decorationButton=document.getElementById("decorationButton");
  const decorationPanel=document.getElementById("decorationPanel");
@@ -790,18 +785,45 @@ function startDoryAnimation(){
  const decorationGhost=document.getElementById("decorationGhost");
  const decorationHint=document.getElementById("decorationHint");
  const decorationCancel=document.getElementById("decorationCancel");
- const decorationAsset="./s%C3%BCs1.png";
+
+ // GitHub'daki susler klasöründeki tüm dekorasyonlar.
+ const decorationAssets=[
+  {id:"beyinmercan",name:"Beyin mercan",file:"beyinmercan.png"},
+  {id:"borumercan",name:"Boru mercan",file:"borumercan.png"},
+  {id:"deliklikaya",name:"Delikli kaya",file:"deliklikaya.png"},
+  {id:"denizkabugu",name:"Deniz kabuğu",file:"denizkabuğu.png"},
+  {id:"denizyildizi",name:"Deniz yıldızı",file:"denizyıldızı.png"},
+  {id:"gecit",name:"Geçit",file:"geçit.png"},
+  {id:"hazinesandigi",name:"Hazine sandığı",file:"hazinesandığı.png"},
+  {id:"istiridye",name:"İstiridye",file:"istiridye.png"},
+  {id:"isarettaslari",name:"İşaret taşları",file:"işarettaşları.png"},
+  {id:"kristal",name:"Kristal",file:"kristal.png"},
+  {id:"kirmizimercan",name:"Kırmızı mercan",file:"kırmızımercan.png"},
+  {id:"tasfener",name:"Taş fener",file:"taşfener.png"},
+  {id:"taslar",name:"Taşlar",file:"taşlar.png"},
+  {id:"catlaktesti",name:"Çatlak testi",file:"çatlaktesti.png"}
+ ];
+ const assetUrl=item=>"./susler/"+encodeURIComponent(item.file);
+ const assetById=id=>decorationAssets.find(item=>item.id===id);
  let placements=[];
  let placing=false;
- let lastPointer={x:50,y:70};
+ let selectedDecoration=null;
+
+ decorationItems.innerHTML=decorationAssets.map(item=>
+  '<button class="decorationItem" type="button" data-decoration="'+item.id+'">'+
+  '<img src="'+assetUrl(item)+'" alt="'+item.name+'" loading="lazy">'+
+  '<span>'+item.name+'</span></button>'
+ ).join("");
 
  function renderDecorations(){
   decorationsLayer.innerHTML="";
-  placements.forEach((p)=>{
+  placements.forEach(p=>{
+   const item=assetById(p.id);
+   if(!item)return;
    const img=document.createElement("img");
    img.className="placedDecoration";
-   img.src=decorationAsset;
-   img.alt="Akvaryum dekorasyonu";
+   img.src=assetUrl(item);
+   img.alt=item.name;
    img.style.left=p.x+"%";
    img.style.top=p.y+"%";
    img.style.width=(p.width||16)+"%";
@@ -810,30 +832,30 @@ function startDoryAnimation(){
  }
  function stopPlacement(){
   placing=false;
+  selectedDecoration=null;
   decorationGhost.classList.remove("show");
   decorationHint.classList.remove("show");
   decorationCancel.classList.remove("show");
   tankElement.style.cursor="";
  }
- function openCatalog(){
-  stopPlacement();
-  decorationPanel.classList.toggle("open");
- }
  decorationButton.addEventListener("click",()=>{
   decorationPanel.classList.toggle("open");
-  if(placing) stopPlacement();
+  if(placing)stopPlacement();
  });
- decorationItems.addEventListener("click",(event)=>{
-  const item=event.target.closest("[data-decoration]");
+ decorationItems.addEventListener("click",event=>{
+  const itemButton=event.target.closest("[data-decoration]");
+  if(!itemButton)return;
+  const item=assetById(itemButton.dataset.decoration);
   if(!item)return;
+  selectedDecoration=item;
   placing=true;
   decorationPanel.classList.remove("open");
-  decorationGhost.src=decorationAsset;
+  decorationGhost.src=assetUrl(item);
   decorationGhost.style.width="16%";
   decorationGhost.classList.add("show");
   decorationHint.classList.add("show");
   decorationCancel.classList.add("show");
-  message.textContent="Süsü istediğin yere bırak.";
+  message.textContent=item.name+" seçildi. Akvaryumda istediğin yere dokun.";
  });
  decorationCancel.addEventListener("click",stopPlacement);
 
@@ -841,25 +863,25 @@ function startDoryAnimation(){
   const rect=tankElement.getBoundingClientRect();
   const x=Math.max(1,Math.min(99,(event.clientX-rect.left)/rect.width*100));
   const y=Math.max(1,Math.min(99,(event.clientY-rect.top)/rect.height*100));
-  lastPointer={x,y};
   decorationGhost.style.left=x+"%";
   decorationGhost.style.top=y+"%";
  }
- tankElement.addEventListener("pointermove",(event)=>{
-  if(placing) updateGhost(event);
+ tankElement.addEventListener("pointermove",event=>{
+  if(placing)updateGhost(event);
  });
- tankElement.addEventListener("click",(event)=>{
-  if(!placing)return;
+ tankElement.addEventListener("click",event=>{
+  if(!placing||!selectedDecoration)return;
   if(event.target.closest("button")||event.target.closest("#decorationPanel"))return;
   const rect=tankElement.getBoundingClientRect();
   const x=Math.max(1,Math.min(99,(event.clientX-rect.left)/rect.width*100));
   const y=Math.max(1,Math.min(99,(event.clientY-rect.top)/rect.height*100));
-  placements.push({id:"sus1",x,y,width:16});
+  placements.push({id:selectedDecoration.id,x,y,width:16});
+  const placedName=selectedDecoration.name;
   renderDecorations();
   stopPlacement();
-  message.textContent="Dekorasyon akvaryuma yerleştirildi!";
+  message.textContent=placedName+" akvaryuma yerleştirildi!";
  });
- window.addEventListener("keydown",(event)=>{
+ window.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&placing)stopPlacement();
  });
  renderDecorations();
