@@ -791,14 +791,9 @@ function startDoryAnimation(){
  const decorationHint=document.getElementById("decorationHint");
  const decorationCancel=document.getElementById("decorationCancel");
  const decorationAsset="./s%C3%BCs1.png";
- const storageKey="miniAkvaryumDekorasyonlari_v1";
  let placements=[];
  let placing=false;
  let lastPointer={x:50,y:70};
- try{
-  const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");
-  if(Array.isArray(saved)) placements=saved.filter(p=>p&&p.id==="sus1"&&Number.isFinite(p.x)&&Number.isFinite(p.y));
- }catch(error){placements=[];}
 
  function renderDecorations(){
   decorationsLayer.innerHTML="";
@@ -812,10 +807,6 @@ function startDoryAnimation(){
    img.style.width=(p.width||16)+"%";
    decorationsLayer.appendChild(img);
   });
- }
- function saveDecorations(){
-  try{localStorage.setItem(storageKey,JSON.stringify(placements));}
-  catch(error){message.textContent="Dekorasyon bu oturumda eklendi ancak tarayıcıya kaydedilemedi.";}
  }
  function stopPlacement(){
   placing=false;
@@ -864,7 +855,6 @@ function startDoryAnimation(){
   const x=Math.max(1,Math.min(99,(event.clientX-rect.left)/rect.width*100));
   const y=Math.max(1,Math.min(99,(event.clientY-rect.top)/rect.height*100));
   placements.push({id:"sus1",x,y,width:16});
-  saveDecorations();
   renderDecorations();
   stopPlacement();
   message.textContent="Dekorasyon akvaryuma yerleştirildi!";
