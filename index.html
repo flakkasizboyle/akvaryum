@@ -815,6 +815,17 @@ function startDoryAnimation(){
   '<span>'+item.name+'</span></button>'
  ).join("");
 
+ // PNG boyutlarını akvaryum görselinin doğal piksel boyutuna göre
+ // yüzdeye çevir. Tank görseli object-fit:fill ile tüm alanı kapladığı
+ // için bu oran, ekran boyutu değişse de hazırlama aracındaki ölçüyü korur.
+ const tankNaturalWidth=()=>{
+  const sourceWidth=tankImage.naturalWidth;
+  return sourceWidth>0?sourceWidth:0;
+ };
+ const decorationWidthPercent=(naturalWidth)=>{
+  const baseWidth=tankNaturalWidth();
+  return baseWidth>0?(naturalWidth/baseWidth)*100:16;
+ };
  function renderDecorations(){
   decorationsLayer.innerHTML="";
   placements.forEach(p=>{
@@ -826,7 +837,9 @@ function startDoryAnimation(){
    img.alt=item.name;
    img.style.left=p.x+"%";
    img.style.top=p.y+"%";
-   img.style.width=(p.width||16)+"%";
+   img.onload=()=>{
+    img.style.width=decorationWidthPercent(img.naturalWidth)+"%";
+   };
    decorationsLayer.appendChild(img);
   });
  }
@@ -850,8 +863,10 @@ function startDoryAnimation(){
   selectedDecoration=item;
   placing=true;
   decorationPanel.classList.remove("open");
+  decorationGhost.onload=()=>{
+   decorationGhost.style.width=decorationWidthPercent(decorationGhost.naturalWidth)+"%";
+  };
   decorationGhost.src=assetUrl(item);
-  decorationGhost.style.width="16%";
   decorationGhost.classList.add("show");
   decorationHint.classList.add("show");
   decorationCancel.classList.add("show");
@@ -875,7 +890,7 @@ function startDoryAnimation(){
   const rect=tankElement.getBoundingClientRect();
   const x=Math.max(1,Math.min(99,(event.clientX-rect.left)/rect.width*100));
   const y=Math.max(1,Math.min(99,(event.clientY-rect.top)/rect.height*100));
-  placements.push({id:selectedDecoration.id,x,y,width:16});
+  placements.push({id:selectedDecoration.id,x,y});
   const placedName=selectedDecoration.name;
   renderDecorations();
   stopPlacement();
