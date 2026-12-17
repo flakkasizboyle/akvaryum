@@ -252,11 +252,11 @@ tankImage.onload=()=>{
 };
 tankImage.onerror=()=>{
  tankImage.onerror=null;
- tankImage.src=images.tank;
- message.textContent="Animasyon yüklenemedi; sabit akvaryum görseli gösteriliyor.";
+ tankImage.src="./aquarium_animation.gif";
+ message.textContent="Yeni GIF yüklenemedi; eski akvaryum animasyonu kullanılıyor.";
 };
 
-tankImage.src="./aquarium_animation.gif";
+tankImage.src="./yeniakvaryum.gif?v=2";
 
 /* BALIKLARIN ORTAK SINIRLAR İÇİNDE BAĞIMSIZ HAREKETİ */
 const aquariumBoundary=[
