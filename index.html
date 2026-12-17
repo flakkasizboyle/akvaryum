@@ -189,6 +189,48 @@ html,body{
  }
 }
 
+#decorationButton{margin-left:auto}
+#decorationPanel{
+ position:absolute;top:56px;left:10px;z-index:15;display:none;
+ width:min(230px,calc(100% - 20px));padding:12px;
+ border:1px solid #b9d9d9aa;border-radius:9px;
+ background:#102f3eee;color:#fff;box-shadow:0 4px 16px #0009;
+}
+#decorationPanel.open{display:block}
+#decorationPanel h3{font-size:13px;margin-bottom:10px}
+#decorationItems{display:flex;gap:10px;flex-wrap:wrap}
+.decorationItem{
+ width:88px;min-height:84px;padding:7px;border:1px solid #ffffff55;
+ border-radius:7px;background:#234b58;color:#fff;font:11px monospace;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ cursor:pointer;
+}
+.decorationItem img{width:68px;height:52px;object-fit:contain;image-rendering:pixelated}
+#decorationHint{
+ display:none;position:absolute;left:50%;top:58px;transform:translateX(-50%);
+ z-index:14;padding:7px 10px;border-radius:7px;background:#102f3eee;
+ color:#fff;font:11px monospace;white-space:nowrap;pointer-events:none;
+}
+#decorationHint.show{display:block}
+#decorationCancel{
+ display:none;position:absolute;right:10px;top:56px;z-index:15;
+ padding:7px 10px;border:1px solid #ffffff66;border-radius:7px;
+ background:#713c36ee;color:white;font:11px monospace;
+}
+#decorationCancel.show{display:block}
+#decorationsLayer{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.placedDecoration{
+ position:absolute;display:block;height:auto;max-width:none;
+ transform:translate(-50%,-100%);pointer-events:none;
+ image-rendering:pixelated;user-select:none;
+}
+#decorationGhost{
+ position:absolute;display:none;z-index:7;height:auto;max-width:none;
+ transform:translate(-50%,-100%);opacity:.72;pointer-events:none;
+ image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0018);
+}
+#decorationGhost.show{display:block}
+
 </style>
 </head>
 
@@ -201,11 +243,25 @@ html,body{
  <div id="controls">
   <button onclick="location.reload()">YENİLE</button>
   <button onclick="enterFullscreen()">TAM EKRAN</button>
+  <button id="decorationButton" type="button">DEKORASYON</button>
  </div>
 
  <div id="tank">
 
   <img id="tankImage" alt="Akvaryum">
+  <div id="decorationsLayer" aria-label="Yerleştirilmiş dekorasyonlar"></div>
+  <img id="decorationGhost" alt="">
+  <div id="decorationPanel">
+   <h3>DEKORASYONLAR</h3>
+   <div id="decorationItems">
+    <button class="decorationItem" type="button" data-decoration="sus1">
+     <img src="./s%C3%BCs1.png" alt="Süs 1">
+     <span>Süs 1</span>
+    </button>
+   </div>
+  </div>
+  <div id="decorationHint">Yerleştirmek için akvaryumda istediğin yere dokun</div>
+  <button id="decorationCancel" type="button">VAZGEÇ</button>
 <div id="fish2">
    <div id="fish2Sprite"></div>
   </div>
@@ -722,6 +778,103 @@ function startDoryAnimation(){
  }
  requestAnimationFrame(animate);
 }
+
+
+// DEKORASYON EKLEME SİSTEMİ
+// Konumlar akvaryum alanına göre yüzde olarak saklanır; ekran boyutu değişse de korunur.
+(()=>{
+ const decorationButton=document.getElementById("decorationButton");
+ const decorationPanel=document.getElementById("decorationPanel");
+ const decorationItems=document.getElementById("decorationItems");
+ const decorationsLayer=document.getElementById("decorationsLayer");
+ const decorationGhost=document.getElementById("decorationGhost");
+ const decorationHint=document.getElementById("decorationHint");
+ const decorationCancel=document.getElementById("decorationCancel");
+ const decorationAsset="./s%C3%BCs1.png";
+ const storageKey="miniAkvaryumDekorasyonlari_v1";
+ let placements=[];
+ let placing=false;
+ let lastPointer={x:50,y:70};
+ try{
+  const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");
+  if(Array.isArray(saved)) placements=saved.filter(p=>p&&p.id==="sus1"&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+ }catch(error){placements=[];}
+
+ function renderDecorations(){
+  decorationsLayer.innerHTML="";
+  placements.forEach((p)=>{
+   const img=document.createElement("img");
+   img.className="placedDecoration";
+   img.src=decorationAsset;
+   img.alt="Akvaryum dekorasyonu";
+   img.style.left=p.x+"%";
+   img.style.top=p.y+"%";
+   img.style.width=(p.width||16)+"%";
+   decorationsLayer.appendChild(img);
+  });
+ }
+ function saveDecorations(){
+  try{localStorage.setItem(storageKey,JSON.stringify(placements));}
+  catch(error){message.textContent="Dekorasyon bu oturumda eklendi ancak tarayıcıya kaydedilemedi.";}
+ }
+ function stopPlacement(){
+  placing=false;
+  decorationGhost.classList.remove("show");
+  decorationHint.classList.remove("show");
+  decorationCancel.classList.remove("show");
+  tankElement.style.cursor="";
+ }
+ function openCatalog(){
+  stopPlacement();
+  decorationPanel.classList.toggle("open");
+ }
+ decorationButton.addEventListener("click",()=>{
+  decorationPanel.classList.toggle("open");
+  if(placing) stopPlacement();
+ });
+ decorationItems.addEventListener("click",(event)=>{
+  const item=event.target.closest("[data-decoration]");
+  if(!item)return;
+  placing=true;
+  decorationPanel.classList.remove("open");
+  decorationGhost.src=decorationAsset;
+  decorationGhost.style.width="16%";
+  decorationGhost.classList.add("show");
+  decorationHint.classList.add("show");
+  decorationCancel.classList.add("show");
+  message.textContent="Süsü istediğin yere bırak.";
+ });
+ decorationCancel.addEventListener("click",stopPlacement);
+
+ function updateGhost(event){
+  const rect=tankElement.getBoundingClientRect();
+  const x=Math.max(1,Math.min(99,(event.clientX-rect.left)/rect.width*100));
+  const y=Math.max(1,Math.min(99,(event.clientY-rect.top)/rect.height*100));
+  lastPointer={x,y};
+  decorationGhost.style.left=x+"%";
+  decorationGhost.style.top=y+"%";
+ }
+ tankElement.addEventListener("pointermove",(event)=>{
+  if(placing) updateGhost(event);
+ });
+ tankElement.addEventListener("click",(event)=>{
+  if(!placing)return;
+  if(event.target.closest("button")||event.target.closest("#decorationPanel"))return;
+  const rect=tankElement.getBoundingClientRect();
+  const x=Math.max(1,Math.min(99,(event.clientX-rect.left)/rect.width*100));
+  const y=Math.max(1,Math.min(99,(event.clientY-rect.top)/rect.height*100));
+  placements.push({id:"sus1",x,y,width:16});
+  saveDecorations();
+  renderDecorations();
+  stopPlacement();
+  message.textContent="Dekorasyon akvaryuma yerleştirildi!";
+ });
+ window.addEventListener("keydown",(event)=>{
+  if(event.key==="Escape"&&placing)stopPlacement();
+ });
+ renderDecorations();
+})();
+
 
 /* TAM EKRAN VE YATAY MOD */
 
