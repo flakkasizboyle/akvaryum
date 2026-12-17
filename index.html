@@ -802,7 +802,6 @@ function startDoryAnimation(){
  const decorationConfirm=document.getElementById("decorationConfirm");
  const decorationDelete=document.getElementById("decorationDelete");
  const tank=tankElement;
- const storageKey="miniAquarium.decorations.v2";
 
  let config=null, selectedDecoration=null, placing=false, dragging=false;
  let activePointerId=null, ghostPosition={x:0,y:0}, editingPlacementId=null;
@@ -859,13 +858,6 @@ function startDoryAnimation(){
    decorationsLayer.appendChild(img);
   });
  }
- function saveDecorations(){
-  try{
-   localStorage.setItem(storageKey,JSON.stringify(placements));
-  }catch(error){
-   message.textContent="Dekorasyonlar bu tarayıcıda kaydedilemedi: "+error.message;
-  }
- }
  function stopPlacement(){
   placing=false;dragging=false;activePointerId=null;selectedDecoration=null;editingPlacementId=null;
   decorationGhost.classList.remove("show");
@@ -921,14 +913,14 @@ function startDoryAnimation(){
    record.placementId="placement_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);
    placements.push(record);
   }
-  saveDecorations();renderDecorations();stopPlacement();
-  message.textContent="Dekorasyon akvaryuma yerleştirildi ve kaydedildi.";
+  renderDecorations();stopPlacement();
+  message.textContent="Dekorasyon akvaryuma yerleştirildi.";
  });
  decorationDelete.addEventListener("click",event=>{
   event.stopPropagation();
   if(editingPlacementId){
    placements=placements.filter(p=>p.placementId!==editingPlacementId);
-   saveDecorations();renderDecorations();
+   renderDecorations();
   }
   stopPlacement();
   message.textContent="Yerleştirme iptal edildi.";
@@ -979,17 +971,9 @@ function startDoryAnimation(){
    decorationItems.innerHTML=config.decorations.map(item=>
     '<button class="decorationItem" type="button" data-decoration="'+item.id+'"><img src="'+assetUrl(item)+'" alt="'+item.name+'" loading="lazy"><span>'+item.name+'</span></button>'
    ).join("");
-   try{
-    const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");
-    if(Array.isArray(saved)){
-     placements=saved.filter(p=>{
-      const item=config.decorations.find(d=>d.id===p.id);
-      return item&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&validPosition(item,p.x,p.y);
-     });
-    }
-   }catch(error){placements=[];}
+   placements=[];
    renderDecorations();
-   message.textContent="14 dekorasyon yüklendi. Yerleştirmelerin otomatik kaydedilir.";
+   message.textContent="14 dekorasyon yüklendi. Süsleri istediğin yere yerleştirebilirsin.";
   }catch(error){
    decorationItems.innerHTML='<span style="grid-column:1/-1;font-size:11px">Dekorasyonlar yüklenemedi: '+error.message+'</span>';
    message.textContent="Dekorasyon kataloğu yüklenemedi.";
