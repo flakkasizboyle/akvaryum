@@ -1028,12 +1028,12 @@ function startDoryAnimation(){
   }
   return inside;
  }
- function isStone(item){return item.category==="taslar"&&/^tas_\\d+\\.svg$/.test(item.file||"");}
+ function isStone(item){return item.category==="taslar"&&/^tas_\d+\.svg$/.test(item.file||"");}
  function assetUrl(item){
   return isStone(item) ? "./susler/taslar.png" : (item.file ? "./susler/"+encodeURIComponent(item.file) : item.image);
  }
  function applyStoneBackground(element,item){
-  const index=Number((item.id.match(/(\\d+)$/)||[])[1])-1;
+  const index=Number((item.id.match(/(\d+)$/)||[])[1])-1;
   const col=index%8,row=Math.floor(index/8);
   element.style.backgroundImage="url(./susler/taslar.png)";
   element.style.backgroundSize="800% 800%";
