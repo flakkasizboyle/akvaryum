@@ -836,10 +836,12 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 const fishControllers=[];
 const fishRecords=[];
 const AQUARIUM_SAVE_KEY="miniAkvaryumSave_v1";
+let isRestoringSavedFish=false;
 function readAquariumSave(){
  try{return JSON.parse(localStorage.getItem(AQUARIUM_SAVE_KEY)||"null");}catch(error){return null;}
 }
 function saveAquariumState(){
+ if(isRestoringSavedFish)return;
  try{
   const previous=readAquariumSave()||{};
   const decorations=window.getAquariumDecorationState?window.getAquariumDecorationState():null;
@@ -1073,6 +1075,7 @@ function refreshFishChoicePreviews(){
 refreshFishChoicePreviews();
 let pendingFishSpecies=null;
 let savedFishToRestore=(readAquariumSave()?.fish||[]).filter(item=>item&&typeof item.speciesKey==="string"&&typeof item.name==="string");
+isRestoringSavedFish=savedFishToRestore.length>0;
 let fishRestoreAttempts=0;
 const fishRestoreTimer=setInterval(()=>{
  fishRestoreAttempts++;
@@ -1081,6 +1084,7 @@ const fishRestoreTimer=setInterval(()=>{
  savedFishToRestore=savedFishToRestore.filter(item=>!ready.includes(item));
  if(savedFishToRestore.length===0||fishRestoreAttempts>=80){
   clearInterval(fishRestoreTimer);
+  isRestoringSavedFish=false;
   if(savedFishToRestore.length)console.warn("Bazı kayıtlı balıkların görseli hazır olmadığı için geri yüklenemedi.",savedFishToRestore);
   saveAquariumState();
   setInterval(saveAquariumState,2000);
