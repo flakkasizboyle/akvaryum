@@ -1064,7 +1064,7 @@ function addFishInstance(speciesKey,name){
  const element=template.element.cloneNode(true);
  element.classList.remove("fish-template");element.classList.add("fish-instance");
  element.style.display="block";element.style.left="0";element.style.top="0";
- const sprite=element.querySelector('[id$="Sprite"]');if(!sprite)return;
+ const sprite=element.querySelector('[id$="Sprite"],.fish-dynamic-sprite');if(!sprite)return;
  const tools=document.createElement("div");tools.className="fish-name-tools";
  const nameText=document.createElement("div");nameText.className="fish-name-text";nameText.textContent=name;
  const actions=document.createElement("div");actions.className="fish-name-buttons";
