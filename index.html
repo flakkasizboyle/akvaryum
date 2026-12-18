@@ -305,7 +305,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v18</div>
+  <div id="versionTag">v19</div>
 
  </div>
 </div>
@@ -598,8 +598,12 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     if(isYellowTang){
      if(yellowSpecialIndex>0){
       frame=yellowSpecialIndex-1;
-      yellowSpecialIndex++;
-      if(yellowSpecialIndex>5){yellowSpecialIndex=0;frame=0;mandarinSequenceIndex=0;}
+      if(yellowSpecialIndex===5){
+       yellowSpecialIndex=0;
+       mandarinSequenceIndex=0;
+      }else{
+       yellowSpecialIndex++;
+      }
      }else if(yellowPending>0){
       yellowPending--;
       yellowSpecialIndex=2;
