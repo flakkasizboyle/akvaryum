@@ -354,7 +354,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v39</div>
+  <div id="versionTag">v40</div>
 
  </div>
 </div>
@@ -829,12 +829,26 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   currentAngle+=(desiredAngle-currentAngle)*angleBlend;
   spriteElement.style.transform="rotate("+currentAngle.toFixed(2)+"deg)";
  }
+ update.getState=()=>({x:centerX,y:centerY});
  return update;
 }
 
 const fishControllers=[];
 const fishRecords=[];
-/* Akvaryum boş başlar; balıklar oyuncu tarafından eklenir. */
+const AQUARIUM_SAVE_KEY="miniAkvaryumSave_v1";
+function readAquariumSave(){
+ try{return JSON.parse(localStorage.getItem(AQUARIUM_SAVE_KEY)||"null");}catch(error){return null;}
+}
+function saveAquariumState(){
+ try{
+  const previous=readAquariumSave()||{};
+  const decorations=window.getAquariumDecorationState?window.getAquariumDecorationState():null;
+  const state={version:1,fish:fishRecords.map(record=>({speciesKey:record.speciesKey,name:record.name,...(record.update&&record.update.getState?record.update.getState():{})})),decorations:Array.isArray(decorations)?decorations:(previous.decorations||[])};
+  localStorage.setItem(AQUARIUM_SAVE_KEY,JSON.stringify(state));
+ }catch(error){console.warn("Akvaryum kaydı yapılamadı:",error);}
+}
+window.saveAquariumState=saveAquariumState;
+/* Akvaryum boş başlar; kayıt varsa balıklar ve süsler geri yüklenir. */
 
 /* Beş balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
 let cachedTankRect=tankElement.getBoundingClientRect();
@@ -1058,7 +1072,21 @@ function refreshFishChoicePreviews(){
 }
 refreshFishChoicePreviews();
 let pendingFishSpecies=null;
-function addFishInstance(speciesKey,name){
+let savedFishToRestore=(readAquariumSave()?.fish||[]).filter(item=>item&&typeof item.speciesKey==="string"&&typeof item.name==="string");
+let fishRestoreAttempts=0;
+const fishRestoreTimer=setInterval(()=>{
+ fishRestoreAttempts++;
+ const ready=savedFishToRestore.filter(item=>fishTemplates[item.speciesKey]&&fishTemplates[item.speciesKey].sprite&&fishTemplates[item.speciesKey].sprite.style.backgroundImage&&fishTemplates[item.speciesKey].sprite.style.backgroundImage!=="none");
+ ready.forEach(item=>addFishInstance(item.speciesKey,item.name,{x:item.x,y:item.y}));
+ savedFishToRestore=savedFishToRestore.filter(item=>!ready.includes(item));
+ if(savedFishToRestore.length===0||fishRestoreAttempts>=80){
+  clearInterval(fishRestoreTimer);
+  if(savedFishToRestore.length)console.warn("Bazı kayıtlı balıkların görseli hazır olmadığı için geri yüklenemedi.",savedFishToRestore);
+  saveAquariumState();
+  setInterval(saveAquariumState,2000);
+ }
+},250);
+function addFishInstance(speciesKey,name,savedPosition=null){
  const template=fishTemplates[speciesKey];
  if(!template||!template.sprite.style.backgroundImage){message.textContent="Bu balığın görseli henüz yüklenmedi. Birazdan tekrar dene.";return;}
  const element=template.element.cloneNode(true);
@@ -1071,15 +1099,17 @@ function addFishInstance(speciesKey,name){
  const confirm=document.createElement("button");confirm.type="button";confirm.className="fish-name-confirm";confirm.textContent="✓ ONAYLA";
  const remove=document.createElement("button");remove.type="button";remove.className="fish-name-delete";remove.textContent="✕ SİL";
  actions.append(confirm,remove);tools.append(nameText,actions);element.appendChild(tools);
- const x=18+Math.random()*64,y=37+Math.random()*34;
+ const x=savedPosition&&Number.isFinite(savedPosition.x)?savedPosition.x:18+Math.random()*64;
+ const y=savedPosition&&Number.isFinite(savedPosition.y)?savedPosition.y:37+Math.random()*34;
  const record={element,sprite,name,speciesKey,update:null};
  element.addEventListener("click",event=>{if(event.target.closest(".fish-name-tools"))return;event.stopPropagation();fishRecords.forEach(other=>{if(other!==record)other.element.classList.remove("name-open");});element.classList.toggle("name-open");});
  confirm.addEventListener("click",event=>{event.stopPropagation();element.classList.remove("name-open");});
- remove.addEventListener("click",event=>{event.stopPropagation();const i=fishRecords.indexOf(record);if(i>=0)fishRecords.splice(i,1);const ci=fishControllers.indexOf(record.update);if(ci>=0)fishControllers.splice(ci,1);element.remove();message.textContent=name+" akvaryumdan çıkarıldı.";});
+ remove.addEventListener("click",event=>{event.stopPropagation();const i=fishRecords.indexOf(record);if(i>=0)fishRecords.splice(i,1);const ci=fishControllers.indexOf(record.update);if(ci>=0)fishControllers.splice(ci,1);element.remove();saveAquariumState();message.textContent=name+" akvaryumdan çıkarıldı.";});
  tankElement.appendChild(element);
  record.update=createFishController(element,sprite,x,y,5,speciesKey!=="dory",speciesKey);
  fishRecords.push(record);fishControllers.push(record.update);
  if(speciesKey==="dory")startDoryAnimation(sprite);
+ saveAquariumState();
  message.textContent=name+" akvaryuma eklendi!";
 }
 fishButton.addEventListener("click",()=>{fishPanel.classList.toggle("open");if(fishPanel.classList.contains("open")){pendingFishSpecies=null;fishNameForm.classList.remove("open");fishChoices.style.display="grid";fishNameInput.value="";}});
@@ -1161,6 +1191,8 @@ function startDoryAnimation(targetSprite=fish4Sprite){
  let activePointerId=null, ghostPosition={x:0,y:0}, editingPlacementId=null;
  let selectedDecorationFlipped=false;
  let placements=[];
+ window.aquariumDecorationsReady=false;
+ window.getAquariumDecorationState=()=>window.aquariumDecorationsReady?placements.map(p=>({...p})):null;
 
  function insidePolygon(x,y,points){
   let inside=false;
@@ -1251,6 +1283,7 @@ function startDoryAnimation(targetSprite=fish4Sprite){
    img.style.transform="translate("+(-item.basePoint.x/item.imageSize.width*100)+"%,"+(-item.basePoint.y/item.imageSize.height*100)+"%)"+(p.flipped?" scaleX(-1)":"");
    decorationsLayer.appendChild(img);
   });
+  if(window.saveAquariumState)window.saveAquariumState();
  }
  function hidePlacedActions(){placedActions.classList.remove("show");placedActions.dataset.placementId="";}
  function showPlacedActions(p){
@@ -1425,8 +1458,13 @@ function startDoryAnimation(targetSprite=fish4Sprite){
    }
    renderDecorationItems();
    placements=[];
+   const savedState=(()=>{try{return JSON.parse(localStorage.getItem("miniAkvaryumSave_v1")||"null");}catch(error){return null;}})();
+   const validIds=new Set(config.decorations.map(item=>item.id));
+   placements=Array.isArray(savedState&&savedState.decorations)?savedState.decorations.filter(p=>p&&validIds.has(p.id)&&Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>({id:p.id,x:p.x,y:p.y,flipped:!!p.flipped,placementId:typeof p.placementId==="string"?p.placementId:("placement_"+Date.now()+"_"+Math.random().toString(36).slice(2,8))})):[];
+   window.aquariumDecorationsReady=true;
    renderDecorations();
-   message.textContent=config.decorations.length+" dekorasyon yüklendi. Süsleri istediğin yere yerleştirebilirsin.";
+   if(window.saveAquariumState)window.saveAquariumState();
+   message.textContent=config.decorations.length+" dekorasyon yüklendi. Kayıtlı süsler geri yüklendi.";
   }catch(error){
    decorationItems.innerHTML='<span style="grid-column:1/-1;font-size:11px">Dekorasyonlar yüklenemedi: '+error.message+'</span>';
    message.textContent="Dekorasyon kataloğu yüklenemedi.";
