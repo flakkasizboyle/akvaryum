@@ -242,12 +242,14 @@ html,body{
 .placedDecoration{
  position:absolute;display:block;height:auto;max-width:none;
  transform:translate(-50%,-100%);pointer-events:none;z-index:2;
- image-rendering:pixelated;user-select:none;
+ image-rendering:pixelated;user-select:none;background-repeat:no-repeat;
 }
+.decorationPreview{width:100%;height:55px;background-repeat:no-repeat;background-position:center;background-size:contain;image-rendering:pixelated;}
+.decorationPreview.stone{background-size:800% 800%;}
 #decorationGhost{
  position:absolute;display:none;z-index:7;height:auto;max-width:none;
  transform:translate(-50%,-100%);opacity:.72;pointer-events:none;
- image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0018);
+ image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0018);background-repeat:no-repeat;
 }
 #decorationGhost.show{display:block}
 #tank.placingDecor{touch-action:none}
@@ -272,7 +274,7 @@ html,body{
 
   <img id="tankImage" alt="Akvaryum">
   <div id="decorationsLayer" aria-label="Yerleştirilmiş dekorasyonlar"></div>
-  <img id="decorationGhost" alt="">
+  <div id="decorationGhost" aria-hidden="true"></div>
   <div id="decorationPanel">
    <h3>DEKORASYONLAR</h3>
    <div id="decorationCategories"><button class="decorationCategory active" type="button" data-category="normal">DEKORASYONLAR</button><button class="decorationCategory" type="button" data-category="taslar">TAŞLAR</button></div>
@@ -316,7 +318,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v27</div>
+  <div id="versionTag">v28</div>
 
  </div>
 </div>
@@ -1026,8 +1028,24 @@ function startDoryAnimation(){
   }
   return inside;
  }
+ function isStone(item){return item.category==="taslar"&&/^tas_\\d+\\.svg$/.test(item.file||"");}
  function assetUrl(item){
-  return item.file ? "./susler/"+encodeURIComponent(item.file) : item.image;
+  return isStone(item) ? "./susler/taslar.png" : (item.file ? "./susler/"+encodeURIComponent(item.file) : item.image);
+ }
+ function applyStoneBackground(element,item){
+  const index=Number((item.id.match(/(\\d+)$/)||[])[1])-1;
+  const col=index%8,row=Math.floor(index/8);
+  element.style.backgroundImage="url(./susler/taslar.png)";
+  element.style.backgroundSize="800% 800%";
+  element.style.backgroundPosition=(col/7*100)+"% "+(row/7*100)+"%";
+  element.style.backgroundRepeat="no-repeat";
+ }
+ function applyDecorationBackground(element,item){
+  if(isStone(item)){applyStoneBackground(element,item);return;}
+  element.style.backgroundImage="url(\""+assetUrl(item)+"\")";
+  element.style.backgroundSize="100% 100%";
+  element.style.backgroundPosition="center";
+  element.style.backgroundRepeat="no-repeat";
  }
  function validPosition(item,x,y){
   const w=item.imageSize.width,h=item.imageSize.height,a=item.basePoint;
@@ -1057,8 +1075,9 @@ function startDoryAnimation(){
    activeDecorationCategory==="taslar" ? item.category==="taslar" : item.category!=="taslar"
   );
   decorationItems.innerHTML=visible.map(item=>
-   '<button class="decorationItem" type="button" data-decoration="'+item.id+'"><img src="'+assetUrl(item)+'" alt="'+item.name+'" loading="lazy"><span>'+item.name+'</span></button>'
+   '<button class="decorationItem" type="button" data-decoration="'+item.id+'"><div class="decorationPreview '+(isStone(item)?"stone":"") +'" data-preview="'+item.id+'"></div><span>'+item.name+'</span></button>'
   ).join("");
+  visible.forEach(item=>{const preview=decorationItems.querySelector('[data-preview="'+item.id+'"]');if(preview)applyDecorationBackground(preview,item);});
  }
  let activeDecorationCategory="normal";
  const decorationCategories=document.getElementById("decorationCategories");
@@ -1076,9 +1095,9 @@ function startDoryAnimation(){
   placements.forEach(p=>{
    const item=config.decorations.find(d=>d.id===p.id);
    if(!item)return;
-   const img=document.createElement("img");
+   const img=document.createElement("div");
    img.className="placedDecoration";
-   img.src=assetUrl(item);
+   applyDecorationBackground(img,item);
    img.alt=item.name;
    img.style.left=(p.x/config.aquarium.width*100)+"%";
    img.style.top=(p.y/config.aquarium.height*100)+"%";
@@ -1128,15 +1147,12 @@ function startDoryAnimation(){
   placing=true;dragging=false;activePointerId=null;editingPlacementId=null;
   tank.classList.add("placingDecor");
   decorationPanel.classList.remove("open");
-  decorationGhost.onload=()=>{
-   const p=item.initialPosition;
-   if(!validPosition(item,p.x,p.y)){
-    const fallback={x:config.aquarium.width/2,y:765};
-    item.initialPosition=validPosition(item,fallback.x,fallback.y)?fallback:p;
-   }
-   positionGhost(item.initialPosition.x,item.initialPosition.y);
-  };
-  decorationGhost.src=assetUrl(item);
+  const p=item.initialPosition;
+  if(!validPosition(item,p.x,p.y)){
+   const fallback={x:config.aquarium.width/2,y:765};
+   item.initialPosition=validPosition(item,fallback.x,fallback.y)?fallback:p;
+  }
+  applyDecorationBackground(decorationGhost,item);
   decorationGhost.classList.add("show");
   decorationHint.classList.add("show");
   decorationActions.classList.add("show");
@@ -1209,6 +1225,11 @@ function startDoryAnimation(){
  (async()=>{
   try{
    for(const item of config.decorations){
+    if(isStone(item)){
+     item.imageSize={width:128,height:128};
+     item.basePoint={x:64,y:128};
+     continue;
+    }
     const probe=new Image();
     probe.src=assetUrl(item);
     await new Promise((resolve,reject)=>{
