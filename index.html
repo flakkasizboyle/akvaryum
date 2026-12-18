@@ -259,6 +259,21 @@ html,body{
 #placedActions.show{display:flex}
 #placedActions button{padding:8px 11px;border:1px solid #ffffff99;border-radius:8px;color:#fff;font:bold 12px monospace;box-shadow:0 2px 7px #0008;touch-action:manipulation}
 #placedDelete{background:#873c38}#placedMove{background:#315f86}
+.fish-template{display:none!important}.fish-instance{pointer-events:auto!important;cursor:pointer;z-index:3}
+.fish-instance .fish-name-tools{position:absolute;left:50%;top:100%;transform:translate(-50%,3px) scaleX(var(--nameFlip,1));display:none;flex-direction:column;align-items:center;gap:4px;z-index:30;pointer-events:auto;white-space:nowrap;filter:drop-shadow(0 2px 3px #0009)}
+.fish-instance.name-open .fish-name-tools{display:flex}
+.fish-name-text{padding:3px 7px;border-radius:5px;background:#102f3fee;color:#fff;border:1px solid #ffffff99;font:bold 11px monospace}
+.fish-name-buttons{display:flex;gap:4px}.fish-name-buttons button{padding:4px 7px;border:1px solid #ffffff99;border-radius:5px;color:#fff;font:bold 9px monospace;cursor:pointer;touch-action:manipulation}
+.fish-name-confirm{background:#237b48}.fish-name-delete{background:#873c38}
+#fishPanel{position:absolute;top:56px;left:10px;z-index:18;display:none;width:min(330px,calc(100% - 20px));max-height:72%;overflow-y:auto;padding:12px;border:1px solid #b9d9d9aa;border-radius:9px;background:#102f3ef5;color:#fff;box-shadow:0 4px 16px #0009}
+#fishPanel.open{display:block}#fishPanel h3{font-size:13px;margin-bottom:10px}
+#fishChoices{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fish-choice{padding:9px 6px;border:1px solid #ffffff55;border-radius:6px;background:#183d49;color:#fff;font:bold 10px monospace;cursor:pointer}
+#fishNameForm{display:none;margin-top:10px}#fishNameForm.open{display:block}
+#fishNameForm label{display:block;font-size:11px;margin-bottom:6px}
+#fishNameInput{width:100%;padding:10px;border:1px solid #ffffff66;border-radius:6px;background:#fff;color:#173744;font:13px monospace}
+#fishNameSubmit{width:100%;margin-top:8px;padding:9px;border:1px solid #ffffff66;border-radius:6px;background:#237b48;color:#fff;font:bold 11px monospace;cursor:pointer}
+#fishPanelHint{font-size:10px;line-height:1.4;color:#d5e6e6;margin-top:9px}
 
 </style>
 </head>
@@ -272,6 +287,7 @@ html,body{
  <div id="controls">
   <button onclick="location.reload()">YENİLE</button>
   <button onclick="enterFullscreen()">TAM EKRAN</button>
+  <button id="fishButton" type="button">BALIKLAR</button>
   <button id="decorationButton" type="button">DEKORASYON</button>
  </div>
 
@@ -280,6 +296,14 @@ html,body{
   <img id="tankImage" alt="Akvaryum">
   <div id="decorationsLayer" aria-label="Yerleştirilmiş dekorasyonlar"></div>
   <div id="decorationGhost" aria-hidden="true"></div>
+  <div id="fishPanel">
+   <h3>BALIK EKLE</h3><div id="fishChoices">
+    <button class="fish-choice" data-fish="clownfish" type="button">Soytarı Balığı</button><button class="fish-choice" data-fish="moorish" type="button">Moorish Idol</button>
+    <button class="fish-choice" data-fish="dory" type="button">Mavi Cerrah (Dory)</button><button class="fish-choice" data-fish="mandarin" type="button">Mandalina Balığı</button>
+    <button class="fish-choice" data-fish="yellowTang" type="button">Yellow Tang</button><button class="fish-choice" data-fish="yellowBoxfish" type="button">Yellow Boxfish</button><button class="fish-choice" data-fish="fireGoby" type="button">Fire Goby</button>
+   </div><form id="fishNameForm"><label id="fishNameLabel" for="fishNameInput">Balığına bir isim ver:</label><input id="fishNameInput" maxlength="20" autocomplete="off" placeholder="Balığın adı" required><button id="fishNameSubmit" type="submit">ONAYLA VE AKVARYUMA EKLE</button></form>
+   <div id="fishPanelHint">Bir tür seç, ismini yaz ve akvaryumuna ekle. Aynı türden birden fazla balık ekleyebilirsin.</div>
+  </div>
   <div id="decorationPanel">
    <h3>DEKORASYONLAR</h3>
    <div id="decorationCategories"><button class="decorationCategory active" type="button" data-category="normal">DEKORASYONLAR</button><button class="decorationCategory" type="button" data-category="taslar">TAŞLAR</button></div>
@@ -292,31 +316,31 @@ html,body{
    <button id="decorationDelete" class="decorationAction" type="button">✕ SİL</button>
   </div>
 <div id="placedActions"><button id="placedDelete" type="button">✕ SİL</button><button id="placedMove" type="button">↔ YER DEĞİŞTİR</button></div>
-<div id="fish2">
+<div id="fish2" class="fish-template">
    <div id="fish2Sprite"></div>
   </div>
 
-  <div id="fish3">
+  <div id="fish3" class="fish-template">
    <div id="fish3Sprite"></div>
   </div>
 
-  <div id="fish4">
+  <div id="fish4" class="fish-template">
    <div id="fish4Sprite"></div>
   </div>
 
-  <div id="fish5">
+  <div id="fish5" class="fish-template">
    <div id="fish5Sprite"></div>
   </div>
 
-  <div id="fish6">
+  <div id="fish6" class="fish-template">
    <div id="fish6Sprite"></div>
   </div>
 
-  <div id="fish7">
+  <div id="fish7" class="fish-template">
    <div id="fish7Sprite"></div>
   </div>
 
-  <div id="fish8">
+  <div id="fish8" class="fish-template">
    <div id="fish8Sprite"></div>
   </div>
 
@@ -325,7 +349,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v35</div>
+  <div id="versionTag">v36</div>
 
  </div>
 </div>
@@ -443,14 +467,14 @@ function updateFood(time){
  }
 }
 
-function createFishController(fishElement,spriteElement,startX,startY,frameCount=4,animateFrames=true){
+function createFishController(fishElement,spriteElement,startX,startY,frameCount=4,animateFrames=true,speciesKey=""){
  let centerX=startX,centerY=startY,vx=0,vy=0;
  let targetX=startX,targetY=startY,nextTargetTime=0,lastMoveTime=0;
  let frame=0,lastFrame=0;
  let currentAngle=0;
- const isMoorishFish=spriteElement===fish3Sprite;
- const isMandarinFish=spriteElement===fish5Sprite;
- const isYellowTang=spriteElement===fish6Sprite||spriteElement===fish7Sprite||spriteElement===fish8Sprite;
+ const isMoorishFish=speciesKey==="moorish";
+ const isMandarinFish=speciesKey==="mandarin";
+ const isYellowTang=speciesKey==="yellowTang"||speciesKey==="yellowBoxfish"||speciesKey==="fireGoby";
  const moorishSequence=[0,1,2,3];
  let moorishSequenceIndex=0;
  let moorishWindow=-1,moorishEvents=[],moorishEventIndex=0,moorishPending=0;
@@ -514,7 +538,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 
  /* Soytarı balığında ilk 4 kare normal döngüde oynar.
     5. (ağız açık) kare, her 10 saniyelik aralıkta rastgele 1 veya 2 kez gösterilir. */
- const isClownfish=spriteElement===fish2Sprite;
+ const isClownfish=speciesKey==="clownfish";
  let mouthWindow=-1,mouthEvents=[];
  const mouthFrameDuration=360;
 
@@ -557,6 +581,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const xPx=(centerX-currentHalfW)/100*rect.width;
   const yPx=(centerY-currentHalfH)/100*rect.height+yOffsetPx;
   const facing=vx< -0.08?"-1":"1";
+  fishElement.style.setProperty("--nameFlip",facing);
   fishElement.style.transform="translate3d("+xPx.toFixed(2)+"px,"+yPx.toFixed(2)+"px,0) scaleX("+facing+")";
   updateDecorationDepth();
  }
@@ -771,20 +796,9 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  return update;
 }
 
-const fishControllers=[
- createFishController(fish2,fish2Sprite,68,58,5),
- createFishController(fish3,fish3Sprite,48,65,5)
-];
-/* Dory de diğer balıklar gibi akvaryum sınırları içinde yüzer.
-   Kare animasyonu kendi zamanlayıcısında kalır. */
-fishControllers.push(createFishController(fish4,fish4Sprite,77,48,5,false));
-/* Mandalina balığı: 5 karelik yatay sprite sheet ile bağımsız yüzüş. */
-fishControllers.push(createFishController(fish5,fish5Sprite,25,46,5,true));
-/* Sarı Tang ve Sarı Boxfish: normalde 1-2-3-4; rastgele tetiklemede 1-2-3-4-5. */
-fishControllers.push(createFishController(fish6,fish6Sprite,58,52,5,true));
-fishControllers.push(createFishController(fish7,fish7Sprite,39,39,5,true));
-/* Fire Goby: sarı balıklarla aynı 1-2-3-4 döngüsü ve rastgele 1-2-3-4-5 özel animasyonu. */
-fishControllers.push(createFishController(fish8,fish8Sprite,22,45,5,true));
+const fishControllers=[];
+const fishRecords=[];
+/* Akvaryum boş başlar; balıklar oyuncu tarafından eklenir. */
 
 /* Beş balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
 let cachedTankRect=tankElement.getBoundingClientRect();
@@ -954,8 +968,46 @@ doryImage.onerror=()=>{
 };
 doryImage.src=images.dory;
 
+/* BALIK EKLEME VE İSİMLENDİRME */
+const fishPanel=document.getElementById("fishPanel"),fishButton=document.getElementById("fishButton");
+const fishChoices=document.getElementById("fishChoices"),fishNameForm=document.getElementById("fishNameForm");
+const fishNameInput=document.getElementById("fishNameInput"),fishNameLabel=document.getElementById("fishNameLabel");
+const fishTemplates={
+ clownfish:{element:fish2,sprite:fish2Sprite,name:"Soytarı Balığı"},moorish:{element:fish3,sprite:fish3Sprite,name:"Moorish Idol"},
+ dory:{element:fish4,sprite:fish4Sprite,name:"Mavi Cerrah (Dory)"},mandarin:{element:fish5,sprite:fish5Sprite,name:"Mandalina Balığı"},
+ yellowTang:{element:fish6,sprite:fish6Sprite,name:"Yellow Tang"},yellowBoxfish:{element:fish7,sprite:fish7Sprite,name:"Yellow Boxfish"},
+ fireGoby:{element:fish8,sprite:fish8Sprite,name:"Fire Goby"}
+};
+let pendingFishSpecies=null;
+function addFishInstance(speciesKey,name){
+ const template=fishTemplates[speciesKey];
+ if(!template||!template.sprite.style.backgroundImage){message.textContent="Bu balığın görseli henüz yüklenmedi. Birazdan tekrar dene.";return;}
+ const element=template.element.cloneNode(true);
+ element.classList.remove("fish-template");element.classList.add("fish-instance");
+ element.style.display="block";element.style.left="0";element.style.top="0";
+ const sprite=element.querySelector('[id$="Sprite"]');if(!sprite)return;
+ const tools=document.createElement("div");tools.className="fish-name-tools";
+ const nameText=document.createElement("div");nameText.className="fish-name-text";nameText.textContent=name;
+ const actions=document.createElement("div");actions.className="fish-name-buttons";
+ const confirm=document.createElement("button");confirm.type="button";confirm.className="fish-name-confirm";confirm.textContent="✓ ONAYLA";
+ const remove=document.createElement("button");remove.type="button";remove.className="fish-name-delete";remove.textContent="✕ SİL";
+ actions.append(confirm,remove);tools.append(nameText,actions);element.appendChild(tools);
+ const x=18+Math.random()*64,y=37+Math.random()*34;
+ const record={element,sprite,name,speciesKey,update:null};
+ element.addEventListener("click",event=>{if(event.target.closest(".fish-name-tools"))return;event.stopPropagation();fishRecords.forEach(other=>{if(other!==record)other.element.classList.remove("name-open");});element.classList.toggle("name-open");});
+ confirm.addEventListener("click",event=>{event.stopPropagation();element.classList.remove("name-open");});
+ remove.addEventListener("click",event=>{event.stopPropagation();const i=fishRecords.indexOf(record);if(i>=0)fishRecords.splice(i,1);const ci=fishControllers.indexOf(record.update);if(ci>=0)fishControllers.splice(ci,1);element.remove();message.textContent=name+" akvaryumdan çıkarıldı.";});
+ tankElement.appendChild(element);
+ record.update=createFishController(element,sprite,x,y,5,speciesKey!=="dory",speciesKey);
+ fishRecords.push(record);fishControllers.push(record.update);
+ if(speciesKey==="dory")startDoryAnimation(sprite);
+ message.textContent=name+" akvaryuma eklendi!";
+}
+fishButton.addEventListener("click",()=>{fishPanel.classList.toggle("open");if(fishPanel.classList.contains("open")){pendingFishSpecies=null;fishNameForm.classList.remove("open");fishChoices.style.display="grid";fishNameInput.value="";}});
+fishChoices.addEventListener("click",event=>{const choice=event.target.closest("[data-fish]");if(!choice)return;pendingFishSpecies=choice.dataset.fish;fishNameLabel.textContent=fishTemplates[pendingFishSpecies].name+" için isim seç:";fishNameForm.classList.add("open");fishChoices.style.display="none";fishNameInput.value="";fishNameInput.focus();});
+fishNameForm.addEventListener("submit",event=>{event.preventDefault();const name=fishNameInput.value.trim();if(!pendingFishSpecies||!name){fishNameInput.focus();return;}addFishInstance(pendingFishSpecies,name);pendingFishSpecies=null;fishNameForm.classList.remove("open");fishChoices.style.display="grid";fishNameInput.value="";fishPanel.classList.remove("open");});
 /* Dory'nin yüzgeç ve ağız animasyonu. Konum hareketi ortak balık kontrolcüsündedir. */
-function startDoryAnimation(){
+function startDoryAnimation(targetSprite=fish4Sprite){
  const sequence=[0,1,2,3];
  let sequenceIndex=0;
  let frame=0;
@@ -999,8 +1051,8 @@ function startDoryAnimation(){
      specialPhase=1;
     }
    }
-   fish4Sprite.style.backgroundPosition=(frame*25)+"% 50%";
-   fish4Sprite.style.setProperty("--fish-frame-pos",(frame*25)+"%");
+   targetSprite.style.backgroundPosition=(frame*25)+"% 50%";
+   targetSprite.style.setProperty("--fish-frame-pos",(frame*25)+"%");
    lastFrameTime=time;
   }
   requestAnimationFrame(animate);
