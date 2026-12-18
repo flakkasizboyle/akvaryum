@@ -295,7 +295,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v12</div>
+  <div id="versionTag">v14</div>
 
  </div>
 </div>
@@ -410,10 +410,34 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let frame=0,lastFrame=0;
  let currentAngle=0;
  const isMoorishFish=spriteElement===fish3Sprite;
+ const isMandarinFish=spriteElement===fish5Sprite;
  const moorishSequence=[0,1,2,3];
  let moorishSequenceIndex=0;
  let moorishWindow=-1,moorishEvents=[],moorishEventIndex=0,moorishPending=0;
  let moorishSpecialPhase=0;
+ const mandarinSequence=[0,1,2,3];
+ let mandarinSequenceIndex=0;
+ let mandarinWindow=-1,mandarinEvents=[],mandarinEventIndex=0,mandarinPending=0;
+ let mandarinSpecialPhase=0;
+
+ function scheduleMandarinEvents(time){
+  const windowIndex=Math.floor(time/10000);
+  if(windowIndex===mandarinWindow)return;
+  mandarinWindow=windowIndex;
+  mandarinEvents=[
+   500+Math.random()*9000,
+   500+Math.random()*9000
+  ].sort((a,b)=>a-b).map(offset=>windowIndex*10000+offset);
+  mandarinEventIndex=0;
+ }
+
+ function updateMandarinEvents(time){
+  scheduleMandarinEvents(time);
+  while(mandarinEventIndex<mandarinEvents.length && time>=mandarinEvents[mandarinEventIndex]){
+   mandarinPending++;
+   mandarinEventIndex++;
+  }
+ }
 
  function scheduleMoorishEvents(time){
   const windowIndex=Math.floor(time/10000);
@@ -530,6 +554,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   currentTankRect=rect;
   if(isClownfish)scheduleMouthEvents(time);
   if(isMoorishFish)updateMoorishEvents(time);
+  if(isMandarinFish)updateMandarinEvents(time);
   if(animateFrames && time-lastFrame>=FRAME_INTERVAL){
    if(isClownfish){
     /* Ağız açık 5. kare yalnızca rastgele tetiklenen kısa anlarda oynar.
@@ -538,7 +563,22 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
     spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
-    if(isMoorishFish){
+    if(isMandarinFish){
+     if(mandarinSpecialPhase===1){
+      frame=4;
+      mandarinSpecialPhase=2;
+     }else if(mandarinSpecialPhase===2){
+      frame=3;
+      mandarinSpecialPhase=0;
+     }else{
+      frame=mandarinSequence[mandarinSequenceIndex];
+      mandarinSequenceIndex=(mandarinSequenceIndex+1)%mandarinSequence.length;
+      if(frame===3 && mandarinPending>0){
+       mandarinPending--;
+       mandarinSpecialPhase=1;
+      }
+     }
+    }else if(isMoorishFish){
      if(moorishSpecialPhase===1){
       frame=4;
       moorishSpecialPhase=2;
