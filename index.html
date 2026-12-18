@@ -49,7 +49,7 @@ html,body{
 
 
 
-#fish2,#fish3,#fish4,#fish5,#fish6,#fish7,#fish8,#fish9{
+#fish2,#fish3,#fish4,#fish5,#fish6,#fish7,#fish8{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -77,9 +77,9 @@ html,body{
 #fish6{position:absolute;width:5.2%;aspect-ratio:1 / 1;left:58%;top:52%;z-index:3;pointer-events:none;transform-origin:center center;}
 #fish7{position:absolute;width:5.2%;aspect-ratio:1 / 1;left:39%;top:39%;z-index:3;pointer-events:none;transform-origin:center center;}
 #fish8{position:absolute;width:5.2%;aspect-ratio:1 / 1;left:17%;top:25%;z-index:3;pointer-events:none;transform-origin:center center;}
-#fish9{position:absolute;width:3%;aspect-ratio:1 / 1;left:73%;top:38%;z-index:3;pointer-events:none;transform-origin:center center;}
 
-#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite,#fish6Sprite,#fish7Sprite,#fish8Sprite,#fish9Sprite{
+
+#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite,#fish6Sprite,#fish7Sprite,#fish8Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -119,7 +119,7 @@ html,body{
 }
 
 /* Aynı su altı ışık kırılması yeni iki balığa da uygulanır. */
-#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after,#fish6Sprite::after,#fish7Sprite::after,#fish8Sprite::after,#fish9Sprite::after{
+#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after,#fish6Sprite::after,#fish7Sprite::after,#fish8Sprite::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);
  background-size:190% 190%,220% 220%,160% 160%;mix-blend-mode:screen;opacity:.48;
@@ -307,15 +307,12 @@ html,body{
    <div id="fish8Sprite"></div>
   </div>
 
-  <div id="fish9">
-   <div id="fish9Sprite"></div>
-  </div>
 
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v22</div>
+  <div id="versionTag">v23</div>
 
  </div>
 </div>
@@ -329,8 +326,7 @@ const images={
  mandarin:"./mandalina.png",
  yellowTang:"./sarıtang.png",
  yellowBoxfish:"./sarıbox.png",
- fireGoby:"./firegoby.png",
- blackClownfish:"./siyahpalyaco.png"
+ fireGoby:"./firegoby.png"
 };
 const FRAME_INTERVAL=120;
 
@@ -349,8 +345,6 @@ const fish7=document.getElementById("fish7");
 const fish7Sprite=document.getElementById("fish7Sprite");
 const fish8=document.getElementById("fish8");
 const fish8Sprite=document.getElementById("fish8Sprite");
-const fish9=document.getElementById("fish9");
-const fish9Sprite=document.getElementById("fish9Sprite");
 const message=document.getElementById("message");
 
 
@@ -507,7 +501,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
 
  /* Soytarı balığında ilk 4 kare normal döngüde oynar.
     5. (ağız açık) kare, her 10 saniyelik aralıkta rastgele 1 veya 2 kez gösterilir. */
- const isClownfish=spriteElement===fish2Sprite||spriteElement===fish9Sprite;
+ const isClownfish=spriteElement===fish2Sprite;
  let mouthWindow=-1,mouthEvents=[];
  const mouthFrameDuration=360;
 
@@ -759,8 +753,6 @@ fishControllers.push(createFishController(fish6,fish6Sprite,58,52,5,true));
 fishControllers.push(createFishController(fish7,fish7Sprite,39,39,5,true));
 /* Fire Goby: sarı balıklarla aynı 1-2-3-4 döngüsü ve rastgele 1-2-3-4-5 özel animasyonu. */
 fishControllers.push(createFishController(fish8,fish8Sprite,22,45,5,true));
-/* Siyah Ocellaris: mevcut palyaço balığıyla aynı 4 kare döngüsü ve rastgele 5. kare ağız animasyonu. */
-fishControllers.push(createFishController(fish9,fish9Sprite,73,38,5,true));
 
 /* Beş balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
 let cachedTankRect=tankElement.getBoundingClientRect();
@@ -907,25 +899,6 @@ fireGobyImage.onload=()=>{
 };
 fireGobyImage.onerror=()=>{message.textContent="Fire Goby görseli yüklenemedi. firegoby.png dosyasını kontrol et."};
 fireGobyImage.src=images.fireGoby;
-
-/* SİYAH PALYAÇO BALIĞI: 5 karelik yatay spritesheet. */
-const blackClownfishImage=new Image();
-blackClownfishImage.onload=()=>{
- const frameWidth=blackClownfishImage.naturalWidth/5;
- const frameHeight=blackClownfishImage.naturalHeight;
- fish9.style.width="3%";
- fish9.style.aspectRatio=frameWidth+" / "+frameHeight;
- fish9Sprite.style.backgroundImage='url("'+images.blackClownfish+'")';
- fish9Sprite.style.setProperty("--fish-mask",'url("'+images.blackClownfish+'")');
- fish9Sprite.style.backgroundSize="500% 100%";
- fish9Sprite.style.backgroundRepeat="no-repeat";
- fish9Sprite.style.backgroundPosition="0% 50%";
- message.textContent="Siyah palyaço balığı akvaryuma eklendi!";
-};
-blackClownfishImage.onerror=()=>{
- message.textContent="Siyah palyaço balığı görseli yüklenemedi. siyahpalyaco.png dosyasını kontrol et.";
-};
-blackClownfishImage.src=images.blackClownfish;
 
 /* DORY / MAVİ CERRAH BALIĞI: HAZIR 5 KARELİK SPRITESHEET */
 const doryImage=new Image();
