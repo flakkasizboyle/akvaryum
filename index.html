@@ -49,7 +49,7 @@ html,body{
 
 
 
-#fish2,#fish3,#fish4{
+#fish2,#fish3,#fish4,#fish5{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -62,7 +62,7 @@ html,body{
 }
 
 /* Balık boyutları akvaryumda birbirlerine göre ölçeklenir. */
-#fish2,#fish3,#fish4{aspect-ratio:1 / 1;}
+#fish2,#fish3,#fish4,#fish5{aspect-ratio:1 / 1;}
 #fish2{width:3%;}
 #fish3{width:5.8%;}
 #fish4{
@@ -70,8 +70,12 @@ html,body{
  left:77%;
  top:48%;
 }
+#fish5{
+ position:absolute;width:5.2%;aspect-ratio:229.6 / 333;height:auto;
+ left:25%;top:46%;z-index:3;pointer-events:none;transform-origin:center center;
+}
 
-#fish2Sprite,#fish3Sprite,#fish4Sprite{
+#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -111,7 +115,7 @@ html,body{
 }
 
 /* Aynı su altı ışık kırılması yeni iki balığa da uygulanır. */
-#fish3Sprite::after,#fish4Sprite::after{
+#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);
  background-size:190% 190%,220% 220%,160% 160%;mix-blend-mode:screen;opacity:.48;
@@ -283,6 +287,10 @@ html,body{
    <div id="fish4Sprite"></div>
   </div>
 
+  <div id="fish5">
+   <div id="fish5Sprite"></div>
+  </div>
+
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
@@ -297,7 +305,8 @@ const images={
  tank:"./akvaryum.png",
  clownfish:"./yenisoytari.png",
  moorish:"./moorish.png",
- dory:"./dory.png"
+ dory:"./dory.png",
+ mandarin:"./mandalina.png"
 };
 const FRAME_INTERVAL=120;
 
@@ -308,6 +317,8 @@ const fish3=document.getElementById("fish3");
 const fish3Sprite=document.getElementById("fish3Sprite");
 const fish4=document.getElementById("fish4");
 const fish4Sprite=document.getElementById("fish4Sprite");
+const fish5=document.getElementById("fish5");
+const fish5Sprite=document.getElementById("fish5Sprite");
 const message=document.getElementById("message");
 
 
@@ -636,6 +647,8 @@ const fishControllers=[
 /* Dory de diğer balıklar gibi akvaryum sınırları içinde yüzer.
    Kare animasyonu kendi zamanlayıcısında kalır. */
 fishControllers.push(createFishController(fish4,fish4Sprite,77,48,5,false));
+/* Mandalina balığı: 5 karelik yatay sprite sheet ile bağımsız yüzüş. */
+fishControllers.push(createFishController(fish5,fish5Sprite,25,46,5,true));
 
 /* Dört balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
 let cachedTankRect=tankElement.getBoundingClientRect();
@@ -712,6 +725,25 @@ moorishImage.onerror=()=>{
  message.textContent="Moorish Idol görseli yüklenemedi. moorish.png dosyasını kontrol et.";
 };
 moorishImage.src=images.moorish;
+
+/* MANDALİNA BALIĞI: HAZIR 5 KARELİK SPRITESHEET */
+const mandarinImage=new Image();
+mandarinImage.onload=()=>{
+ const frameWidth=mandarinImage.naturalWidth/5;
+ const frameHeight=mandarinImage.naturalHeight;
+ fish5.style.width="5.2%";
+ fish5.style.aspectRatio=frameWidth+" / "+frameHeight;
+ fish5Sprite.style.backgroundImage='url("'+images.mandarin+'")';
+ fish5Sprite.style.setProperty("--fish-mask",'url("'+images.mandarin+'")');
+ fish5Sprite.style.backgroundSize="500% 100%";
+ fish5Sprite.style.backgroundRepeat="no-repeat";
+ fish5Sprite.style.backgroundPosition="0% 50%";
+ message.textContent="Mandalina balığının 5 karelik animasyonu yüklendi!";
+};
+mandarinImage.onerror=()=>{
+ message.textContent="Mandalina balığı görseli yüklenemedi. mandalina.png dosyasını kontrol et.";
+};
+mandarinImage.src=images.mandarin;
 
 /* DORY / MAVİ CERRAH BALIĞI: HAZIR 5 KARELİK SPRITESHEET */
 const doryImage=new Image();
