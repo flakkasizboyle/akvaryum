@@ -1065,6 +1065,7 @@ function startDoryAnimation(){
   decorationGhost.style.left=(x/config.aquarium.width*100)+"%";
   decorationGhost.style.top=(y/config.aquarium.height*100)+"%";
   decorationGhost.style.width=(w/config.aquarium.width*100)+"%";
+  decorationGhost.style.height=(h/config.aquarium.height*100)+"%";
   decorationGhost.style.transform="translate("+(-a.x/w*100)+"%,"+(-a.y/h*100)+"%)";
   decorationActions.style.left=(x/config.aquarium.width*100)+"%";
   decorationActions.style.top=Math.max(2,(y-a.y)/config.aquarium.height*100-3)+"%";
@@ -1102,6 +1103,7 @@ function startDoryAnimation(){
    img.style.left=(p.x/config.aquarium.width*100)+"%";
    img.style.top=(p.y/config.aquarium.height*100)+"%";
    img.style.width=(item.imageSize.width/config.aquarium.width*100)+"%";
+   img.style.height=(item.imageSize.height/config.aquarium.height*100)+"%";
    img.style.transform="translate("+(-item.basePoint.x/item.imageSize.width*100)+"%,"+(-item.basePoint.y/item.imageSize.height*100)+"%)";
    decorationsLayer.appendChild(img);
   });
