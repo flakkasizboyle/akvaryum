@@ -269,6 +269,9 @@ html,body{
 #fishPanel.open{display:block}#fishPanel h3{font-size:13px;margin-bottom:10px}
 #fishChoices{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .fish-choice{padding:9px 6px;border:1px solid #ffffff55;border-radius:6px;background:#183d49;color:#fff;font:bold 10px monospace;cursor:pointer}
+.fish-choice{display:flex;align-items:center;gap:8px;text-align:left;min-height:60px;padding:6px 8px}
+.fish-choice-preview{display:block;flex:0 0 58px;width:58px;height:44px;background-repeat:no-repeat;background-position:0% 50%;background-size:500% 100%;image-rendering:pixelated;filter:saturate(.95);border-radius:4px}
+.fish-choice-name{display:block;line-height:1.35}
 #fishNameForm{display:none;margin-top:10px}#fishNameForm.open{display:block}
 #fishNameForm label{display:block;font-size:11px;margin-bottom:6px}
 #fishNameInput{width:100%;padding:10px;border:1px solid #ffffff66;border-radius:6px;background:#fff;color:#173744;font:13px monospace}
@@ -298,9 +301,9 @@ html,body{
   <div id="decorationGhost" aria-hidden="true"></div>
   <div id="fishPanel">
    <h3>BALIK EKLE</h3><div id="fishChoices">
-    <button class="fish-choice" data-fish="clownfish" type="button">Soytarı Balığı</button><button class="fish-choice" data-fish="moorish" type="button">Moorish Idol</button>
-    <button class="fish-choice" data-fish="dory" type="button">Mavi Cerrah (Dory)</button><button class="fish-choice" data-fish="mandarin" type="button">Mandalina Balığı</button>
-    <button class="fish-choice" data-fish="yellowTang" type="button">Yellow Tang</button><button class="fish-choice" data-fish="yellowBoxfish" type="button">Yellow Boxfish</button><button class="fish-choice" data-fish="fireGoby" type="button">Fire Goby</button>
+    <button class="fish-choice" data-fish="clownfish" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Soytarı Balığı</span></button><button class="fish-choice" data-fish="moorish" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Moorish Idol</span></button>
+    <button class="fish-choice" data-fish="dory" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Mavi Cerrah (Dory)</span></button><button class="fish-choice" data-fish="mandarin" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Mandalina Balığı</span></button>
+    <button class="fish-choice" data-fish="yellowTang" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Yellow Tang</span></button><button class="fish-choice" data-fish="yellowBoxfish" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Yellow Boxfish</span></button><button class="fish-choice" data-fish="fireGoby" type="button"><span class="fish-choice-preview" aria-hidden="true"></span><span class="fish-choice-name">Fire Goby</span></button>
    </div><form id="fishNameForm"><label id="fishNameLabel" for="fishNameInput">Balığına bir isim ver:</label><input id="fishNameInput" maxlength="20" autocomplete="off" placeholder="Balığın adı" required><button id="fishNameSubmit" type="submit">ONAYLA VE AKVARYUMA EKLE</button></form>
    <div id="fishPanelHint">Bir tür seç, ismini yaz ve akvaryumuna ekle. Aynı türden birden fazla balık ekleyebilirsin.</div>
   </div>
@@ -349,7 +352,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v36</div>
+  <div id="versionTag">v37</div>
 
  </div>
 </div>
@@ -848,6 +851,7 @@ clownfishImage.onload=()=>{
  fish2Sprite.style.backgroundSize="500% 100%";
  fish2Sprite.style.backgroundRepeat="no-repeat";
  fish2Sprite.style.backgroundPosition="0% 0%";
+ refreshFishChoicePreviews();
  message.textContent="Soytarı balığı: koordinatlarla kesilmiş 5 kare yüklendi!";
 };
 clownfishImage.onerror=()=>{
@@ -869,6 +873,7 @@ moorishImage.onload=()=>{
  fish3Sprite.style.backgroundSize="500% 100%";
  fish3Sprite.style.backgroundRepeat="no-repeat";
  fish3Sprite.style.backgroundPosition="0% 50%";
+ refreshFishChoicePreviews();
  message.textContent="Moorish Idol balığının yeni 5 karelik animasyonu yüklendi!";
 };
 moorishImage.onerror=()=>{
@@ -888,6 +893,7 @@ mandarinImage.onload=()=>{
  fish5Sprite.style.backgroundSize="500% 100%";
  fish5Sprite.style.backgroundRepeat="no-repeat";
  fish5Sprite.style.backgroundPosition="0% 50%";
+ refreshFishChoicePreviews();
  message.textContent="Mandalina balığının 5 karelik animasyonu yüklendi!";
 };
 mandarinImage.onerror=()=>{
@@ -907,6 +913,7 @@ yellowTangImage.onload=()=>{
  fish6Sprite.style.backgroundSize="500% 100%";
  fish6Sprite.style.backgroundRepeat="no-repeat";
  fish6Sprite.style.backgroundPosition="0% 50%";
+ refreshFishChoicePreviews();
  message.textContent="Sarı Tang balığının 5 karelik animasyonu yüklendi!";
 };
 yellowTangImage.onerror=()=>{message.textContent="Sarı Tang görseli yüklenemedi. sarıtang.png dosyasını kontrol et.";};
@@ -924,6 +931,7 @@ yellowBoxfishImage.onload=()=>{
  fish7Sprite.style.backgroundSize="500% 100%";
  fish7Sprite.style.backgroundRepeat="no-repeat";
  fish7Sprite.style.backgroundPosition="0% 50%";
+ refreshFishChoicePreviews();
  message.textContent="Sarı Boxfish balığının 5 karelik animasyonu yüklendi!";
 };
 yellowBoxfishImage.onerror=()=>{message.textContent="Sarı Boxfish görseli yüklenemedi. sarıbox.png dosyasını kontrol et.";};
@@ -941,6 +949,7 @@ fireGobyImage.onload=()=>{
  fish8Sprite.style.backgroundSize="500% 100%";
  fish8Sprite.style.backgroundRepeat="no-repeat";
  fish8Sprite.style.backgroundPosition="0% 50%";
+ refreshFishChoicePreviews();
  message.textContent="Fire Goby balığının 5 karelik animasyonu yüklendi!";
 };
 fireGobyImage.onerror=()=>{message.textContent="Fire Goby görseli yüklenemedi. firegoby.png dosyasını kontrol et."};
@@ -960,6 +969,7 @@ doryImage.onload=()=>{
  fish4Sprite.style.backgroundSize="500% 100%";
  fish4Sprite.style.backgroundRepeat="no-repeat";
  fish4Sprite.style.backgroundPosition="0% 50%";
+ refreshFishChoicePreviews();
  message.textContent="Dory'nin yeni 5 karelik animasyonu yüklendi!";
  startDoryAnimation();
 };
@@ -978,6 +988,20 @@ const fishTemplates={
  yellowTang:{element:fish6,sprite:fish6Sprite,name:"Yellow Tang"},yellowBoxfish:{element:fish7,sprite:fish7Sprite,name:"Yellow Boxfish"},
  fireGoby:{element:fish8,sprite:fish8Sprite,name:"Fire Goby"}
 };
+function refreshFishChoicePreviews(){
+ document.querySelectorAll(".fish-choice[data-fish]").forEach(button=>{
+  const template=fishTemplates[button.dataset.fish];
+  const preview=button.querySelector(".fish-choice-preview");
+  if(!template||!preview)return;
+  const source=template.sprite.style.backgroundImage;
+  if(source&&source!=="none"){
+   preview.style.backgroundImage=source;
+   preview.style.backgroundSize="500% 100%";
+   preview.style.backgroundPosition="0% 50%";
+  }
+ });
+}
+refreshFishChoicePreviews();
 let pendingFishSpecies=null;
 function addFishInstance(speciesKey,name){
  const template=fishTemplates[speciesKey];
