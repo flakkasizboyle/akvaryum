@@ -242,7 +242,7 @@ html,body{
 #decorationsLayer{position:absolute;inset:0;z-index:auto;pointer-events:none;overflow:hidden}
 .placedDecoration{
  position:absolute;display:block;height:auto;max-width:none;
- transform:translate(-50%,-100%);pointer-events:none;z-index:2;
+ transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;z-index:2;
  image-rendering:pixelated;user-select:none;background-repeat:no-repeat;
 }
 .decorationPreview{width:100%;height:55px;background-repeat:no-repeat;background-position:center;background-size:contain;image-rendering:pixelated;}
@@ -255,6 +255,10 @@ html,body{
 #decorationGhost.show{display:block}
 #tank.placingDecor{touch-action:none}
 #decorationActions button{position:relative;z-index:1;touch-action:manipulation;}
+#placedActions{display:none;position:absolute;z-index:17;transform:translate(-50%,-100%);gap:6px;align-items:center;white-space:nowrap;pointer-events:auto}
+#placedActions.show{display:flex}
+#placedActions button{padding:8px 11px;border:1px solid #ffffff99;border-radius:8px;color:#fff;font:bold 12px monospace;box-shadow:0 2px 7px #0008;touch-action:manipulation}
+#placedDelete{background:#873c38}#placedMove{background:#315f86}
 
 </style>
 </head>
@@ -287,6 +291,7 @@ html,body{
    <button id="decorationFlip" class="decorationAction" type="button">↔ TERS ÇEVİR</button>
    <button id="decorationDelete" class="decorationAction" type="button">✕ SİL</button>
   </div>
+<div id="placedActions"><button id="placedDelete" type="button">✕ SİL</button><button id="placedMove" type="button">↔ YER DEĞİŞTİR</button></div>
 <div id="fish2">
    <div id="fish2Sprite"></div>
   </div>
@@ -320,7 +325,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v32</div>
+  <div id="versionTag">v33</div>
 
  </div>
 </div>
@@ -1016,6 +1021,9 @@ function startDoryAnimation(){
  const decorationConfirm=document.getElementById("decorationConfirm");
  const decorationDelete=document.getElementById("decorationDelete");
  const decorationFlip=document.getElementById("decorationFlip");
+ const placedActions=document.getElementById("placedActions");
+ const placedDelete=document.getElementById("placedDelete");
+ const placedMove=document.getElementById("placedMove");
  const tank=tankElement;
 
  let config=null, selectedDecoration=null, placing=false, dragging=false;
@@ -1102,6 +1110,7 @@ function startDoryAnimation(){
    if(!item)return;
    const img=document.createElement("div");
    img.className="placedDecoration";
+   img.dataset.placementId=p.placementId;
    applyDecorationBackground(img,item);
    img.alt=item.name;
    img.style.left=(p.x/config.aquarium.width*100)+"%";
@@ -1112,6 +1121,35 @@ function startDoryAnimation(){
    decorationsLayer.appendChild(img);
   });
  }
+ function hidePlacedActions(){placedActions.classList.remove("show");placedActions.dataset.placementId="";}
+ function showPlacedActions(p){
+  const item=config.decorations.find(d=>d.id===p.id);if(!item)return;
+  placedActions.dataset.placementId=p.placementId;
+  placedActions.style.left=(p.x/config.aquarium.width*100)+"%";
+  placedActions.style.top=Math.max(3,(p.y-item.basePoint.y)/config.aquarium.height*100-2)+"%";
+  placedActions.classList.add("show");
+ }
+ decorationsLayer.addEventListener("click",event=>{
+  const el=event.target.closest(".placedDecoration");if(!el||placing)return;
+  event.stopPropagation();const p=placements.find(x=>x.placementId===el.dataset.placementId);if(p)showPlacedActions(p);
+ });
+ tank.addEventListener("click",event=>{if(!event.target.closest("#placedActions")&&!event.target.closest(".placedDecoration"))hidePlacedActions();});
+ placedDelete.addEventListener("click",event=>{
+  event.stopPropagation();const id=placedActions.dataset.placementId;
+  placements=placements.filter(p=>p.placementId!==id);hidePlacedActions();renderDecorations();message.textContent="Dekorasyon silindi.";
+ });
+ function beginEditingPlacement(p){
+  const item=config.decorations.find(d=>d.id===p.id);if(!item)return;
+  hidePlacedActions();selectedDecoration=item;selectedDecorationFlipped=!!p.flipped;
+  placing=true;dragging=false;activePointerId=null;editingPlacementId=p.placementId;
+  tank.classList.add("placingDecor");decorationPanel.classList.remove("open");
+  applyDecorationBackground(decorationGhost,item);decorationGhost.classList.add("show");
+  decorationHint.classList.add("show");decorationActions.classList.add("show");positionGhost(p.x,p.y);
+  message.textContent=item.name+" seçildi. Yeni konumuna sürükle ve ONAYLA.";
+ }
+ placedMove.addEventListener("click",event=>{
+  event.stopPropagation();const p=placements.find(x=>x.placementId===placedActions.dataset.placementId);if(p)beginEditingPlacement(p);
+ });
  window.findAquariumDecorationOverlap=(fishX,fishY,fishHalfW,fishHalfH,activeId)=>{
   if(!config||!placements.length)return null;
   const intersects=placement=>{
@@ -1135,6 +1173,7 @@ function startDoryAnimation(){
   return next?{id:next.placementId}:null;
  };
  function stopPlacement(){
+  hidePlacedActions();
   placing=false;dragging=false;activePointerId=null;selectedDecoration=null;editingPlacementId=null;selectedDecorationFlipped=false;
   decorationGhost.classList.remove("show");
   decorationHint.classList.remove("show");
@@ -1225,7 +1264,7 @@ function startDoryAnimation(){
  tank.addEventListener("pointerup",finishDrag);
  tank.addEventListener("pointercancel",finishDrag);
  tank.addEventListener("lostpointercapture",()=>{dragging=false;activePointerId=null;});
- [decorationConfirm,decorationDelete,decorationFlip].forEach(button=>{
+ [decorationConfirm,decorationDelete,decorationFlip,placedDelete,placedMove].forEach(button=>{
   button.addEventListener("pointerdown",event=>event.stopPropagation());
   button.addEventListener("pointerup",event=>event.stopPropagation());
  });
