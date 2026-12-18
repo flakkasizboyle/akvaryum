@@ -260,6 +260,8 @@ html,body{
 #placedActions button{padding:8px 11px;border:1px solid #ffffff99;border-radius:8px;color:#fff;font:bold 12px monospace;box-shadow:0 2px 7px #0008;touch-action:manipulation}
 #placedDelete{background:#873c38}#placedMove{background:#315f86}
 .fish-template{display:none!important}.fish-instance{pointer-events:auto!important;cursor:pointer;z-index:3}
+.fish-dynamic-sprite{width:100%;height:100%;position:relative;overflow:visible;background-repeat:no-repeat;background-position:0% 50%;background-size:500% 100%;image-rendering:pixelated;opacity:1;filter:saturate(.82) hue-rotate(7deg) brightness(.91) contrast(.96)}
+.fish-dynamic-sprite::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);background-size:190% 190%,220% 220%,160% 160%;mix-blend-mode:screen;opacity:.48;animation:underwaterCaustics 5.5s ease-in-out infinite alternate;-webkit-mask-image:var(--fish-mask);mask-image:var(--fish-mask);-webkit-mask-size:500% 100%;mask-size:500% 100%;-webkit-mask-position:var(--fish-frame-pos,0%) 50%;mask-position:var(--fish-frame-pos,0%) 50%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .fish-instance .fish-name-tools{position:absolute;left:50%;top:100%;transform:translate(-50%,3px) scaleX(var(--nameFlip,1));display:none;flex-direction:column;align-items:center;gap:4px;z-index:30;pointer-events:auto;white-space:nowrap;filter:drop-shadow(0 2px 3px #0009)}
 .fish-instance.name-open .fish-name-tools{display:flex}
 .fish-name-text{padding:3px 7px;border-radius:5px;background:#102f3fee;color:#fff;border:1px solid #ffffff99;font:bold 11px monospace}
@@ -352,7 +354,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v38</div>
+  <div id="versionTag">v39</div>
 
  </div>
 </div>
@@ -542,6 +544,24 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  /* Soytarı balığında ilk 4 kare normal döngüde oynar.
     5. (ağız açık) kare, her 10 saniyelik aralıkta rastgele 1 veya 2 kez gösterilir. */
  const isClownfish=speciesKey==="clownfish";
+ const isNewFiveFrameFish=["flameHawkfish","achillesTang","banggaiCardinal","royalGramma","coralBeauty","purpleFirefish","gemTang","longnoseButterfly","greenChromis","flasherWrasse","emperorAngelfish"].includes(speciesKey);
+ const newFishSequence=[0,1,2,3];
+ let newFishSequenceIndex=0,newFishWindow=-1,newFishEvents=[],newFishEventIndex=0,newFishPending=0,newFishSpecialPhase=0;
+ function scheduleNewFishEvents(time){
+  const windowIndex=Math.floor(time/10000);
+  if(windowIndex===newFishWindow)return;
+  newFishWindow=windowIndex;
+  const eventCount=1+Math.floor(Math.random()*2);
+  newFishEvents=[];
+  for(let i=0;i<eventCount;i++)newFishEvents.push(700+Math.random()*8600);
+  newFishEvents.sort((a,b)=>a-b);
+  newFishEvents=newFishEvents.map(offset=>windowIndex*10000+offset);
+  newFishEventIndex=0;
+ }
+ function updateNewFishEvents(time){
+  scheduleNewFishEvents(time);
+  while(newFishEventIndex<newFishEvents.length&&time>=newFishEvents[newFishEventIndex]){newFishPending++;newFishEventIndex++;}
+ }
  let mouthWindow=-1,mouthEvents=[];
  const mouthFrameDuration=360;
 
@@ -654,6 +674,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   const halfW=currentHalfW,halfH=currentHalfH;
   currentTankRect=rect;
   if(isClownfish)scheduleMouthEvents(time);
+  if(isNewFiveFrameFish)updateNewFishEvents(time);
   if(isMoorishFish)updateMoorishEvents(time);
   if(isMandarinFish)updateMandarinEvents(time);
   if(isYellowTang)updateYellowEvents(time);
@@ -665,7 +686,19 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
     spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
-    if(isYellowTang){
+    if(isNewFiveFrameFish){
+     if(newFishSpecialPhase===1){
+      frame=4;
+      newFishSpecialPhase=2;
+     }else if(newFishSpecialPhase===2){
+      frame=0;
+      newFishSpecialPhase=0;
+     }else{
+      frame=newFishSequence[newFishSequenceIndex];
+      newFishSequenceIndex=(newFishSequenceIndex+1)%newFishSequence.length;
+      if(frame===3&&newFishPending>0){newFishPending--;newFishSpecialPhase=1;}
+     }
+    }else if(isYellowTang){
      if(yellowSpecialIndex>0){
       frame=yellowSpecialIndex-1;
       if(yellowSpecialIndex===5){
@@ -970,6 +1003,46 @@ const fishTemplates={
  yellowTang:{element:fish6,sprite:fish6Sprite,name:"Yellow Tang"},yellowBoxfish:{element:fish7,sprite:fish7Sprite,name:"Yellow Boxfish"},
  fireGoby:{element:fish8,sprite:fish8Sprite,name:"Fire Goby"}
 };
+const newFishCatalog=[
+ {key:"flameHawkfish",name:"Alev Balığı",file:"Alev.png",width:4.8},
+ {key:"achillesTang",name:"Aşil Cerrahı",file:"Aşil cerrah.png",width:5.3},
+ {key:"banggaiCardinal",name:"Banggai Kardinal",file:"Kardinal Balığı.png",width:4.8},
+ {key:"royalGramma",name:"Kraliyet Grama",file:"Kraliyet Grama.png",width:4.9},
+ {key:"coralBeauty",name:"Mercan Meleği",file:"Mercan Meleği.png",width:5.0},
+ {key:"purpleFirefish",name:"Mor Ateş Balığı",file:"Mor Ateş.png",width:4.6},
+ {key:"gemTang",name:"Mücevher Cerrahı",file:"Mücevher Cerrah.png",width:5.2},
+ {key:"longnoseButterfly",name:"Uzun Burunlu Kelebek",file:"Uzun Burunlu Kelebek.png",width:5.2},
+ {key:"greenChromis",name:"Yeşil Kromis",file:"Yeşil Kromis.png",width:4.3},
+ {key:"flasherWrasse",name:"Çırpınan Lapin",file:"Çırpınan Lapin.png",width:5.0},
+ {key:"emperorAngelfish",name:"İmparator Melek",file:"İmparator Melek.png",width:5.5}
+];
+newFishCatalog.forEach(species=>{
+ const element=document.createElement("div");
+ element.className="fish-template";
+ element.style.position="absolute";element.style.left="0";element.style.top="0";
+ element.style.width=species.width+"%";element.style.aspectRatio="1 / 1";
+ element.style.transformOrigin="center center";element.style.zIndex="3";
+ const sprite=document.createElement("div");sprite.className="fish-dynamic-sprite";
+ element.appendChild(sprite);tankElement.appendChild(element);
+ fishTemplates[species.key]={element,sprite,name:species.name};
+ const button=document.createElement("button");button.className="fish-choice";button.type="button";button.dataset.fish=species.key;
+ const preview=document.createElement("span");preview.className="fish-choice-preview";preview.setAttribute("aria-hidden","true");
+ const label=document.createElement("span");label.className="fish-choice-name";label.textContent=species.name;
+ button.append(preview,label);fishChoices.appendChild(button);
+ species.url="./"+encodeURIComponent(species.file);
+ const image=new Image();
+ image.onload=()=>{
+  const frameWidth=image.naturalWidth/5,frameHeight=image.naturalHeight;
+  element.style.aspectRatio=frameWidth+" / "+frameHeight;
+  sprite.style.backgroundImage='url("'+species.url+'")';
+  sprite.style.setProperty("--fish-mask",'url("'+species.url+'")');
+  sprite.style.backgroundSize="500% 100%";sprite.style.backgroundRepeat="no-repeat";sprite.style.backgroundPosition="0% 50%";
+  preview.style.backgroundImage='url("'+species.url+'")';
+  preview.style.backgroundSize="500% 100%";preview.style.backgroundPosition="0% 50%";
+ };
+ image.onerror=()=>{button.disabled=true;button.title=species.file+" yüklenemedi";label.textContent=species.name+" (görsel yüklenemedi)";};
+ image.src=species.url;
+});
 function refreshFishChoicePreviews(){
  document.querySelectorAll(".fish-choice[data-fish]").forEach(button=>{
   const template=fishTemplates[button.dataset.fish];
