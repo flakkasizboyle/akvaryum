@@ -238,6 +238,7 @@ html,body{
 }
 #decorationConfirm{background:#237b48}
 #decorationDelete{background:#873c38}
+#decorationFlip{background:#315f86}
 #decorationsLayer{position:absolute;inset:0;z-index:auto;pointer-events:none;overflow:hidden}
 .placedDecoration{
  position:absolute;display:block;height:auto;max-width:none;
@@ -283,6 +284,7 @@ html,body{
   <div id="decorationHint">Süsü parmağınla sürükle, sonra onayla veya sil</div>
   <div id="decorationActions">
    <button id="decorationConfirm" class="decorationAction" type="button">✓ ONAYLA</button>
+   <button id="decorationFlip" class="decorationAction" type="button">↔ TERS ÇEVİR</button>
    <button id="decorationDelete" class="decorationAction" type="button">✕ SİL</button>
   </div>
 <div id="fish2">
@@ -318,7 +320,7 @@ html,body{
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v31</div>
+  <div id="versionTag">v32</div>
 
  </div>
 </div>
@@ -1013,10 +1015,12 @@ function startDoryAnimation(){
  const decorationActions=document.getElementById("decorationActions");
  const decorationConfirm=document.getElementById("decorationConfirm");
  const decorationDelete=document.getElementById("decorationDelete");
+ const decorationFlip=document.getElementById("decorationFlip");
  const tank=tankElement;
 
  let config=null, selectedDecoration=null, placing=false, dragging=false;
  let activePointerId=null, ghostPosition={x:0,y:0}, editingPlacementId=null;
+ let selectedDecorationFlipped=false;
  let placements=[];
 
  function insidePolygon(x,y,points){
@@ -1066,7 +1070,7 @@ function startDoryAnimation(){
   decorationGhost.style.top=(y/config.aquarium.height*100)+"%";
   decorationGhost.style.width=(w/config.aquarium.width*100)+"%";
   decorationGhost.style.height=(h/config.aquarium.height*100)+"%";
-  decorationGhost.style.transform="translate("+(-a.x/w*100)+"%,"+(-a.y/h*100)+"%)";
+  decorationGhost.style.transform="translate("+(-a.x/w*100)+"%,"+(-a.y/h*100)+"%)"+(selectedDecorationFlipped?" scaleX(-1)":"");
   decorationActions.style.left=(x/config.aquarium.width*100)+"%";
   decorationActions.style.top=Math.max(2,(y-a.y)/config.aquarium.height*100-3)+"%";
   return true;
@@ -1104,7 +1108,7 @@ function startDoryAnimation(){
    img.style.top=(p.y/config.aquarium.height*100)+"%";
    img.style.width=(item.imageSize.width/config.aquarium.width*100)+"%";
    img.style.height=(item.imageSize.height/config.aquarium.height*100)+"%";
-   img.style.transform="translate("+(-item.basePoint.x/item.imageSize.width*100)+"%,"+(-item.basePoint.y/item.imageSize.height*100)+"%)";
+   img.style.transform="translate("+(-item.basePoint.x/item.imageSize.width*100)+"%,"+(-item.basePoint.y/item.imageSize.height*100)+"%)"+(p.flipped?" scaleX(-1)":"");
    decorationsLayer.appendChild(img);
   });
  }
@@ -1131,7 +1135,7 @@ function startDoryAnimation(){
   return next?{id:next.placementId}:null;
  };
  function stopPlacement(){
-  placing=false;dragging=false;activePointerId=null;selectedDecoration=null;editingPlacementId=null;
+  placing=false;dragging=false;activePointerId=null;selectedDecoration=null;editingPlacementId=null;selectedDecorationFlipped=false;
   decorationGhost.classList.remove("show");
   decorationHint.classList.remove("show");
   decorationActions.classList.remove("show");
@@ -1146,6 +1150,7 @@ function startDoryAnimation(){
  }
  function beginPlacement(item){
   selectedDecoration=item;
+  selectedDecorationFlipped=false;
   placing=true;dragging=false;activePointerId=null;editingPlacementId=null;
   tank.classList.add("placingDecor");
   decorationPanel.classList.remove("open");
@@ -1174,7 +1179,7 @@ function startDoryAnimation(){
  decorationConfirm.addEventListener("click",event=>{
   event.stopPropagation();
   if(!placing||!selectedDecoration)return;
-  const record={id:selectedDecoration.id,x:ghostPosition.x,y:ghostPosition.y};
+  const record={id:selectedDecoration.id,x:ghostPosition.x,y:ghostPosition.y,flipped:selectedDecorationFlipped};
   if(editingPlacementId){
    const index=placements.findIndex(p=>p.placementId===editingPlacementId);
    if(index>=0)placements[index]={...placements[index],...record};
@@ -1184,6 +1189,12 @@ function startDoryAnimation(){
   }
   renderDecorations();stopPlacement();
   message.textContent="Dekorasyon akvaryuma yerleştirildi.";
+ });
+ decorationFlip.addEventListener("click",event=>{
+  event.stopPropagation();
+  if(!placing||!selectedDecoration)return;
+  selectedDecorationFlipped=!selectedDecorationFlipped;
+  positionGhost(ghostPosition.x,ghostPosition.y);
  });
  decorationDelete.addEventListener("click",event=>{
   event.stopPropagation();
@@ -1214,7 +1225,7 @@ function startDoryAnimation(){
  tank.addEventListener("pointerup",finishDrag);
  tank.addEventListener("pointercancel",finishDrag);
  tank.addEventListener("lostpointercapture",()=>{dragging=false;activePointerId=null;});
- [decorationConfirm,decorationDelete].forEach(button=>{
+ [decorationConfirm,decorationDelete,decorationFlip].forEach(button=>{
   button.addEventListener("pointerdown",event=>event.stopPropagation());
   button.addEventListener("pointerup",event=>event.stopPropagation());
  });
