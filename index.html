@@ -49,7 +49,7 @@ html,body{
 
 
 
-#fish2,#fish3,#fish4,#fish5{
+#fish2,#fish3,#fish4,#fish5,#fish6{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -62,7 +62,7 @@ html,body{
 }
 
 /* Balık boyutları akvaryumda birbirlerine göre ölçeklenir. */
-#fish2,#fish3,#fish4,#fish5{aspect-ratio:1 / 1;}
+#fish2,#fish3,#fish4,#fish5,#fish6{aspect-ratio:1 / 1;}
 #fish2{width:3%;}
 #fish3{width:5.8%;}
 #fish4{
@@ -74,8 +74,9 @@ html,body{
  position:absolute;width:5.2%;aspect-ratio:229.6 / 333;height:auto;
  left:25%;top:46%;z-index:3;pointer-events:none;transform-origin:center center;
 }
+#fish6{position:absolute;width:5.2%;aspect-ratio:1 / 1;left:58%;top:52%;z-index:3;pointer-events:none;transform-origin:center center;}
 
-#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite{
+#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite,#fish6Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -115,7 +116,7 @@ html,body{
 }
 
 /* Aynı su altı ışık kırılması yeni iki balığa da uygulanır. */
-#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after{
+#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after,#fish6Sprite::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);
  background-size:190% 190%,220% 220%,160% 160%;mix-blend-mode:screen;opacity:.48;
@@ -291,11 +292,15 @@ html,body{
    <div id="fish5Sprite"></div>
   </div>
 
+  <div id="fish6">
+   <div id="fish6Sprite"></div>
+  </div>
+
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v14</div>
+  <div id="versionTag">v15</div>
 
  </div>
 </div>
@@ -306,7 +311,8 @@ const images={
  clownfish:"./yenisoytari.png",
  moorish:"./moorish.png",
  dory:"./dory.png",
- mandarin:"./mandalina.png"
+ mandarin:"./mandalina.png",
+ yellowTang:"./sarıtang.png"
 };
 const FRAME_INTERVAL=120;
 
@@ -319,6 +325,8 @@ const fish4=document.getElementById("fish4");
 const fish4Sprite=document.getElementById("fish4Sprite");
 const fish5=document.getElementById("fish5");
 const fish5Sprite=document.getElementById("fish5Sprite");
+const fish6=document.getElementById("fish6");
+const fish6Sprite=document.getElementById("fish6Sprite");
 const message=document.getElementById("message");
 
 
@@ -411,6 +419,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let currentAngle=0;
  const isMoorishFish=spriteElement===fish3Sprite;
  const isMandarinFish=spriteElement===fish5Sprite;
+ const isYellowTang=spriteElement===fish6Sprite;
  const moorishSequence=[0,1,2,3];
  let moorishSequenceIndex=0;
  let moorishWindow=-1,moorishEvents=[],moorishEventIndex=0,moorishPending=0;
@@ -419,6 +428,8 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let mandarinSequenceIndex=0;
  let mandarinWindow=-1,mandarinEvents=[],mandarinEventIndex=0,mandarinPending=0;
  let mandarinSpecialPhase=0;
+ let yellowWindow=-1,yellowEvents=[],yellowEventIndex=0,yellowPending=0;
+ let yellowSpecialIndex=0;
 
  function scheduleMandarinEvents(time){
   const windowIndex=Math.floor(time/10000);
@@ -437,6 +448,18 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
    mandarinPending++;
    mandarinEventIndex++;
   }
+ }
+
+ function scheduleYellowEvents(time){
+  const windowIndex=Math.floor(time/10000);
+  if(windowIndex===yellowWindow)return;
+  yellowWindow=windowIndex;
+  yellowEvents=[500+Math.random()*9000,500+Math.random()*9000].sort((a,b)=>a-b).map(offset=>windowIndex*10000+offset);
+  yellowEventIndex=0;
+ }
+ function updateYellowEvents(time){
+  scheduleYellowEvents(time);
+  while(yellowEventIndex<yellowEvents.length&&time>=yellowEvents[yellowEventIndex]){yellowPending++;yellowEventIndex++;}
  }
 
  function scheduleMoorishEvents(time){
@@ -555,6 +578,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
   if(isClownfish)scheduleMouthEvents(time);
   if(isMoorishFish)updateMoorishEvents(time);
   if(isMandarinFish)updateMandarinEvents(time);
+  if(isYellowTang)updateYellowEvents(time);
   if(animateFrames && time-lastFrame>=FRAME_INTERVAL){
    if(isClownfish){
     /* Ağız açık 5. kare yalnızca rastgele tetiklenen kısa anlarda oynar.
@@ -563,7 +587,20 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
     spriteElement.style.backgroundPosition=(frame*25)+"% 0%";
     spriteElement.style.setProperty("--clown-frame-pos",(frame*25)+"%");
    }else{
-    if(isMandarinFish){
+    if(isYellowTang){
+     if(yellowSpecialIndex>0){
+      frame=yellowSpecialIndex-1;
+      yellowSpecialIndex++;
+      if(yellowSpecialIndex>5){yellowSpecialIndex=0;frame=0;mandarinSequenceIndex=0;}
+     }else if(yellowPending>0){
+      yellowPending--;
+      yellowSpecialIndex=2;
+      frame=0;
+     }else{
+      frame=mandarinSequence[mandarinSequenceIndex];
+      mandarinSequenceIndex=(mandarinSequenceIndex+1)%mandarinSequence.length;
+     }
+    }else if(isMandarinFish){
      if(mandarinSpecialPhase===1){
       frame=4;
       mandarinSpecialPhase=2;
@@ -689,8 +726,10 @@ const fishControllers=[
 fishControllers.push(createFishController(fish4,fish4Sprite,77,48,5,false));
 /* Mandalina balığı: 5 karelik yatay sprite sheet ile bağımsız yüzüş. */
 fishControllers.push(createFishController(fish5,fish5Sprite,25,46,5,true));
+/* Sarı Tang: normalde 1-2-3-4; rastgele tetiklemede 1-2-3-4-5. */
+fishControllers.push(createFishController(fish6,fish6Sprite,58,52,5,true));
 
-/* Dört balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
+/* Beş balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
 let cachedTankRect=tankElement.getBoundingClientRect();
 function refreshTankRect(){
  cachedTankRect=tankElement.getBoundingClientRect();
@@ -784,6 +823,23 @@ mandarinImage.onerror=()=>{
  message.textContent="Mandalina balığı görseli yüklenemedi. mandalina.png dosyasını kontrol et.";
 };
 mandarinImage.src=images.mandarin;
+
+/* SARI TANG: HAZIR 5 KARELİK SPRITESHEET */
+const yellowTangImage=new Image();
+yellowTangImage.onload=()=>{
+ const frameWidth=yellowTangImage.naturalWidth/5;
+ const frameHeight=yellowTangImage.naturalHeight;
+ fish6.style.width="5.2%";
+ fish6.style.aspectRatio=frameWidth+" / "+frameHeight;
+ fish6Sprite.style.backgroundImage='url("'+images.yellowTang+'")';
+ fish6Sprite.style.setProperty("--fish-mask",'url("'+images.yellowTang+'")');
+ fish6Sprite.style.backgroundSize="500% 100%";
+ fish6Sprite.style.backgroundRepeat="no-repeat";
+ fish6Sprite.style.backgroundPosition="0% 50%";
+ message.textContent="Sarı Tang balığının 5 karelik animasyonu yüklendi!";
+};
+yellowTangImage.onerror=()=>{message.textContent="Sarı Tang görseli yüklenemedi. sarıtang.png dosyasını kontrol et.";};
+yellowTangImage.src=images.yellowTang;
 
 /* DORY / MAVİ CERRAH BALIĞI: HAZIR 5 KARELİK SPRITESHEET */
 const doryImage=new Image();
