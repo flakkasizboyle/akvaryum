@@ -49,7 +49,7 @@ html,body{
 
 
 
-#fish2,#fish3,#fish4,#fish5,#fish6{
+#fish2,#fish3,#fish4,#fish5,#fish6,#fish7{
  position:absolute;
  width:4.2%;
  aspect-ratio:373 / 640;
@@ -62,7 +62,7 @@ html,body{
 }
 
 /* Balık boyutları akvaryumda birbirlerine göre ölçeklenir. */
-#fish2,#fish3,#fish4,#fish5,#fish6{aspect-ratio:1 / 1;}
+#fish2,#fish3,#fish4,#fish5,#fish6,#fish7{aspect-ratio:1 / 1;}
 #fish2{width:3%;}
 #fish3{width:5.8%;}
 #fish4{
@@ -75,8 +75,9 @@ html,body{
  left:25%;top:46%;z-index:3;pointer-events:none;transform-origin:center center;
 }
 #fish6{position:absolute;width:5.2%;aspect-ratio:1 / 1;left:58%;top:52%;z-index:3;pointer-events:none;transform-origin:center center;}
+#fish7{position:absolute;width:5.2%;aspect-ratio:1 / 1;left:39%;top:39%;z-index:3;pointer-events:none;transform-origin:center center;}
 
-#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite,#fish6Sprite{
+#fish2Sprite,#fish3Sprite,#fish4Sprite,#fish5Sprite,#fish6Sprite,#fish7Sprite{
  width:100%;
  height:100%;
  position:relative;
@@ -116,7 +117,7 @@ html,body{
 }
 
 /* Aynı su altı ışık kırılması yeni iki balığa da uygulanır. */
-#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after,#fish6Sprite::after{
+#fish3Sprite::after,#fish4Sprite::after,#fish5Sprite::after,#fish6Sprite::after,#fish7Sprite::after{
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(118deg,transparent 12%,rgba(190,246,235,.28) 25%,transparent 38%),repeating-linear-gradient(155deg,transparent 0 9px,rgba(133,224,219,.16) 10px 12px,transparent 13px 21px),radial-gradient(ellipse at 65% 30%,rgba(105,215,220,.22),transparent 58%);
  background-size:190% 190%,220% 220%,160% 160%;mix-blend-mode:screen;opacity:.48;
@@ -296,11 +297,15 @@ html,body{
    <div id="fish6Sprite"></div>
   </div>
 
+  <div id="fish7">
+   <div id="fish7Sprite"></div>
+  </div>
+
   <div id="waterTint"></div>
 
   <div id="message">Küçük akvaryumuna hoş geldin!</div>
   <button id="feedButton" type="button">YEM AT</button>
-  <div id="versionTag">v17</div>
+  <div id="versionTag">v18</div>
 
  </div>
 </div>
@@ -312,7 +317,8 @@ const images={
  moorish:"./moorish.png",
  dory:"./dory.png",
  mandarin:"./mandalina.png",
- yellowTang:"./sarıtang.png"
+ yellowTang:"./sarıtang.png",
+ yellowBoxfish:"./sarıbox.png"
 };
 const FRAME_INTERVAL=120;
 
@@ -327,6 +333,8 @@ const fish5=document.getElementById("fish5");
 const fish5Sprite=document.getElementById("fish5Sprite");
 const fish6=document.getElementById("fish6");
 const fish6Sprite=document.getElementById("fish6Sprite");
+const fish7=document.getElementById("fish7");
+const fish7Sprite=document.getElementById("fish7Sprite");
 const message=document.getElementById("message");
 
 
@@ -419,7 +427,7 @@ function createFishController(fishElement,spriteElement,startX,startY,frameCount
  let currentAngle=0;
  const isMoorishFish=spriteElement===fish3Sprite;
  const isMandarinFish=spriteElement===fish5Sprite;
- const isYellowTang=spriteElement===fish6Sprite;
+ const isYellowTang=spriteElement===fish6Sprite||spriteElement===fish7Sprite;
  const moorishSequence=[0,1,2,3];
  let moorishSequenceIndex=0;
  let moorishWindow=-1,moorishEvents=[],moorishEventIndex=0,moorishPending=0;
@@ -726,8 +734,9 @@ const fishControllers=[
 fishControllers.push(createFishController(fish4,fish4Sprite,77,48,5,false));
 /* Mandalina balığı: 5 karelik yatay sprite sheet ile bağımsız yüzüş. */
 fishControllers.push(createFishController(fish5,fish5Sprite,25,46,5,true));
-/* Sarı Tang: normalde 1-2-3-4; rastgele tetiklemede 1-2-3-4-5. */
+/* Sarı Tang ve Sarı Boxfish: normalde 1-2-3-4; rastgele tetiklemede 1-2-3-4-5. */
 fishControllers.push(createFishController(fish6,fish6Sprite,58,52,5,true));
+fishControllers.push(createFishController(fish7,fish7Sprite,39,39,5,true));
 
 /* Beş balığın konum ve yön hesapları tek ortak kare döngüsünde yürütülür. */
 let cachedTankRect=tankElement.getBoundingClientRect();
@@ -840,6 +849,23 @@ yellowTangImage.onload=()=>{
 };
 yellowTangImage.onerror=()=>{message.textContent="Sarı Tang görseli yüklenemedi. sarıtang.png dosyasını kontrol et.";};
 yellowTangImage.src=images.yellowTang;
+
+/* SARI BOXFISH: 5 karelik spritesheet; normal 4 kare, arada ağız açma karesi. */
+const yellowBoxfishImage=new Image();
+yellowBoxfishImage.onload=()=>{
+ const frameWidth=yellowBoxfishImage.naturalWidth/5;
+ const frameHeight=yellowBoxfishImage.naturalHeight;
+ fish7.style.width="5.2%";
+ fish7.style.aspectRatio=frameWidth+" / "+frameHeight;
+ fish7Sprite.style.backgroundImage='url("'+images.yellowBoxfish+'")';
+ fish7Sprite.style.setProperty("--fish-mask",'url("'+images.yellowBoxfish+'")');
+ fish7Sprite.style.backgroundSize="500% 100%";
+ fish7Sprite.style.backgroundRepeat="no-repeat";
+ fish7Sprite.style.backgroundPosition="0% 50%";
+ message.textContent="Sarı Boxfish balığının 5 karelik animasyonu yüklendi!";
+};
+yellowBoxfishImage.onerror=()=>{message.textContent="Sarı Boxfish görseli yüklenemedi. sarıbox.png dosyasını kontrol et.";};
+yellowBoxfishImage.src=images.yellowBoxfish;
 
 /* DORY / MAVİ CERRAH BALIĞI: HAZIR 5 KARELİK SPRITESHEET */
 const doryImage=new Image();
